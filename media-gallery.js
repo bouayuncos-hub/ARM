@@ -2,7 +2,7 @@
    MODULE : GALERIE MÉDIAS — UPLOAD AVEC COMPRESSION CÔTÉ CLIENT
    =========================================================================
    Pourquoi compresser côté client ?
-   - On évite d'envoyer des photos de téléphone à 4-8 Mo vers Firebase
+   - On évite d'envoyer des photos de téléphone à 4-8 Mo vers Supabase
      Storage : moins de coût de stockage/bande passante, upload quasi
      instantané, et affichage plus rapide côté visiteurs (images déjà
      redimensionnées à une taille d'affichage réaliste).
@@ -13,8 +13,8 @@
    1. L'utilisateur choisit un ou plusieurs fichiers.
    2. Chaque image est redimensionnée (largeur max 1600px) et compressée
       (qualité 0.75) avant l'envoi → Blob JPEG optimisé.
-   3. Upload vers Firebase Storage (`medias/{timestamp}_{nom}`).
-   4. L'URL publique + métadonnées sont enregistrées dans Firestore
+   3. Upload vers Supabase Storage (bucket "medias").
+   4. L'URL publique + métadonnées sont enregistrées dans la table
       (`medias`), ce qui permet un affichage en défilement infini (voir
       infinite-scroll.js) au lieu de tout charger d'un coup.
    ========================================================================= */
@@ -51,14 +51,13 @@ function initGalerieMedias({ db, storage, inputEl, progressEl, gridEl, sentinelE
       progressEl.textContent = `Compression et envoi ${i + 1}/${fichiers.length} — ${f.name}`;
       try {
         const blobCompresse = await compresserImage(f);
-        const chemin = `medias/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
+        const chemin = `${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '').replace(/\.[^.]*$/, '') || 'photo'}.jpg`;
         const ref = storage.ref(chemin);
         await ref.put(blobCompresse, { contentType: 'image/jpeg' });
         const url = await ref.getDownloadURL();
         await db.collection('medias').add({
           url, chemin, nom: f.name,
-          tailleOriginale: f.size, tailleCompressee: blobCompresse.size,
-          createdAt: Date.now()
+          tailleOriginale: f.size, tailleCompressee: blobCompresse.size
         });
       } catch (err) {
         console.error('Erreur upload média :', err);

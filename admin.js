@@ -2,18 +2,14 @@
    A.R.M — TABLEAU DE BORD ADMINISTRATEUR
    - Connexion par mot de passe unique (email technique fixe ADMIN_EMAIL_FIXE
      dans data.js). La vraie protection des données est assurée par les
-     règles Firestore/Storage qui exigent un compte connecté.
+     règles de sécurité Supabase (RLS) : seul ce compte a les droits.
    - Tous les écouteurs de formulaires sont attachés UNE seule fois au
      chargement (corrige les publications en double après reconnexion).
    - Tout contenu affiché passe par esc() (protection contre l'injection
      de code depuis le chat ou les formulaires publics).
    ========================================================================= */
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const auth = firebase.auth();
-const storage = firebase.storage();
-const inc = (n) => firebase.firestore.FieldValue.increment(n);
+// db, auth et storage sont fournis par supabase-client.js
 const $ = (id) => document.getElementById(id);
 
 document.querySelectorAll('.arm-logo').forEach(img => { img.src = LOGO_DATA_URI; });
@@ -29,12 +25,13 @@ $('loginForm').addEventListener('submit', async (e) => {
   err.classList.add('hidden');
   bouton.disabled = true;
   try {
-    await auth.signInWithEmailAndPassword(ADMIN_EMAIL_FIXE, $('loginPass').value);
+    await auth.signIn($('loginPass').value);
     $('loginPass').value = '';
   } catch (ex) {
-    err.textContent = (ex && ex.code === 'auth/too-many-requests')
-      ? 'Trop de tentatives. Patiente quelques minutes avant de réessayer.'
-      : 'Mot de passe incorrect.';
+    err.textContent = (ex && ex.status === 429) ? 'Trop de tentatives. Patiente quelques minutes avant de réessayer.'
+      : (ex && ex.code === 'invalid_credentials') ? 'Mot de passe incorrect.'
+      : (ex && ex.code === 'email_not_confirmed') ? 'Compte admin non confirmé dans Supabase (coche « Auto Confirm User »).'
+      : 'Connexion au serveur impossible. Vérifie ta connexion et réessaie.';
     err.classList.remove('hidden');
   }
   bouton.disabled = false;
@@ -99,6 +96,53 @@ async function action(promesse, messageOk) {
   try { await promesse; if (messageOk) toast(messageOk); return true; }
   catch (err) { console.error(err); toast('Action impossible : ' + (err.message || err), 'erreur'); return false; }
 }
+
+/* ===================== MOT DE PASSE ===================== */
+$('formMdp').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nouveau = $('mdpNouveau').value;
+  if (nouveau.length < 12) { toast('12 caractères minimum', 'erreur'); return; }
+  if (nouveau !== $('mdpConfirme').value) { toast('Les deux nouveaux mots de passe sont différents', 'erreur'); return; }
+  const bouton = e.target.querySelector('button');
+  bouton.disabled = true;
+  try {
+    await auth.changerMotDePasse($('mdpActuel').value, nouveau);
+    e.target.reset();
+    toast('🔐 Mot de passe changé');
+  } catch (err) {
+    console.error(err);
+    const faux = err.code === 'invalid_credentials';
+    toast(faux ? 'Mot de passe actuel incorrect' : 'Changement impossible : ' + (err.message || err), 'erreur');
+  }
+  bouton.disabled = false;
+});
+
+/* ===================== EXPORT CSV ===================== */
+const EXPORTS = {
+  adhesions: ['nom', 'prenom', 'tel', 'email', 'profession', 'pays', 'region', 'cercle', 'quartier', 'message', 'statut', 'createdAt'],
+  dons: ['montant', 'methode', 'nom', 'contact', 'reference', 'statut', 'createdAt'],
+  messages: ['nom', 'email', 'sujet', 'message', 'lu', 'createdAt']
+};
+function celluleCsv(v) {
+  let t = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(t) && !/^\+?[\d\s().-]+$/.test(t)) t = "'" + t;   // empêche une formule piégée dans Excel
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+document.querySelectorAll('[data-export]').forEach(b => b.onclick = async () => {
+  const nom = b.dataset.export, champs = EXPORTS[nom];
+  b.disabled = true;
+  try {
+    const snap = await db.collection(nom).orderBy('createdAt', 'desc').get();
+    const lignes = snap.docs.map(d => champs.map(c => celluleCsv(c === 'createdAt' ? formatDate(d.data()[c]) : d.data()[c])).join(';'));
+    const blob = new Blob(['\ufeff' + [champs.map(c => c === 'createdAt' ? 'date' : c).join(';'), ...lignes].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `arm-${nom}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (err) { console.error(err); toast('Export impossible', 'erreur'); }
+  b.disabled = false;
+});
 
 /* ===================== STATISTIQUES ===================== */
 function demarrerCompteurs() {
@@ -165,10 +209,7 @@ $('tblAdhesions').addEventListener('click', async (e) => {
   const ref = db.collection('adhesions').doc(id);
   if (b.dataset.act === 'supprimer') {
     if (!confirm('Supprimer définitivement cette adhésion ?')) return;
-    const batch = db.batch();
-    batch.delete(ref);
-    batch.set(db.collection('compteurs').doc('global'), { adhesions: inc(-1) }, { merge: true });
-    if (await action(batch.commit(), 'Adhésion supprimée')) b.closest('tr').remove();
+    if (await action(ref.delete(), 'Adhésion supprimée')) b.closest('tr').remove();
   } else {
     const statut = b.dataset.act === 'valider' ? 'validé' : 'refusé';
     if (await action(ref.update({ statut }), 'Adhésion ' + statut + 'e')) b.closest('tr').children[5].innerHTML = pill(statut);
@@ -219,23 +260,14 @@ $('tblDons').addEventListener('click', async (e) => {
   const id = tr.dataset.id;
   const d = donsCache[id]; if (!d) return;
   const ref = db.collection('dons').doc(id);
-  const compteur = db.collection('compteurs').doc('global');
-  const montant = Number(d.montant) || 0;
-  const batch = db.batch();
 
   if (b.dataset.act === 'confirmer') {
-    batch.update(ref, { statut: 'confirmé', confirmeLe: Date.now() });
-    batch.set(compteur, { donsTotal: inc(montant) }, { merge: true });
-    if (await action(batch.commit(), 'Don confirmé')) { d.statut = 'confirmé'; tr.outerHTML = ligneDon(id, d); }
+    if (await action(ref.update({ statut: 'confirmé', confirmeLe: new Date().toISOString() }), 'Don confirmé')) { d.statut = 'confirmé'; tr.outerHTML = ligneDon(id, d); }
   } else if (b.dataset.act === 'annuler') {
-    batch.update(ref, { statut: 'en attente' });
-    batch.set(compteur, { donsTotal: inc(-montant) }, { merge: true });
-    if (await action(batch.commit(), 'Confirmation annulée')) { d.statut = 'en attente'; tr.outerHTML = ligneDon(id, d); }
+    if (await action(ref.update({ statut: 'en attente', confirmeLe: null }), 'Confirmation annulée')) { d.statut = 'en attente'; tr.outerHTML = ligneDon(id, d); }
   } else if (b.dataset.act === 'supprimer') {
     if (!confirm('Supprimer définitivement ce don ?')) return;
-    batch.delete(ref);
-    if (d.statut === 'confirmé') batch.set(compteur, { donsTotal: inc(-montant) }, { merge: true });
-    if (await action(batch.commit(), 'Don supprimé')) { delete donsCache[id]; tr.remove(); }
+    if (await action(ref.delete(), 'Don supprimé')) { delete donsCache[id]; tr.remove(); }
   }
 });
 
@@ -256,7 +288,7 @@ $('formActu').addEventListener('submit', async (e) => {
   bouton.disabled = true;
   const ok = actuEnEdition
     ? await action(db.collection('actualites').doc(actuEnEdition).update(data), 'Actualité modifiée')
-    : await action(db.collection('actualites').add({ ...data, createdAt: Date.now() }), 'Actualité publiée');
+    : await action(db.collection('actualites').add(data), 'Actualité publiée');
   bouton.disabled = false;
   if (ok) { actuEnEdition = null; bouton.textContent = 'Publier'; e.target.reset(); }
 });
@@ -339,10 +371,7 @@ $('tblMessages').addEventListener('click', (e) => {
   if (b.dataset.act === 'lu') {
     action(ref.update({ lu: b.dataset.lu !== '1' }));
   } else if (confirm('Supprimer ce message ?')) {
-    const batch = db.batch();
-    batch.delete(ref);
-    batch.set(db.collection('compteurs').doc('global'), { messages: inc(-1) }, { merge: true });
-    action(batch.commit(), 'Message supprimé');
+    action(ref.delete(), 'Message supprimé');
   }
 });
 
@@ -452,7 +481,7 @@ $('formArmtv').addEventListener('submit', async (e) => {
   boutons.forEach(b => b.disabled = true);
   const ok = id
     ? await action(db.collection('armtv_videos').doc(id).update(data), 'Vidéo modifiée')
-    : await action(db.collection('armtv_videos').add({ ...data, statut: statut || 'approuvé', createdAt: Date.now() }),
+    : await action(db.collection('armtv_videos').add({ ...data, statut: statut || 'approuvé' }),
         statut === 'en attente' ? 'Vidéo enregistrée en brouillon' : '🚀 Vidéo publiée sur le site');
   boutons.forEach(b => b.disabled = false);
   if (ok) { resetFormTv(); listeTv.rafraichir(); }

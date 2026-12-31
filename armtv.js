@@ -1,8 +1,8 @@
 /* =========================================================================
    ARM TV + VIDÉOTHÈQUE (site public)
-   - Une seule lecture Firestore : toutes les vidéos publiées (statut
+   - Une seule lecture de la base : toutes les vidéos publiées (statut
      'approuvé'). Tri et répartition faits dans le navigateur, donc aucun
-     index Firestore à créer.
+     index à créer.
        · ARM TV      : vidéos avec armtv !== false, triées par "ordre"
        · Vidéothèque : vidéos avec galerie === true, plus récentes d'abord
    - Chaque vidéo peut venir de YouTube, Facebook, Instagram, TikTok, X ou

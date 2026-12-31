@@ -7,7 +7,7 @@
      Instagram : instagram.com/p/…, /reel/…, /tv/…
      TikTok    : tiktok.com/@compte/video/123…
      X/Twitter : x.com/compte/status/123…  ou  twitter.com/…
-     Fichier   : lien direct .mp4 / .webm / .m3u8 (Firebase Storage, Cloudflare…)
+     Fichier   : lien direct .mp4 / .webm / .m3u8 (Supabase Storage, Cloudflare…)
    analyserVideo(url) reconnaît la plateforme et construit le lecteur officiel
    intégré de chaque réseau. Seul l'identifiant de la vidéo (vérifié) est
    inséré dans le lecteur : un lien piégé ne peut rien injecter dans le site.
@@ -85,7 +85,7 @@ function analyserVideo(urlBrute) {
 
   // ---- Fichier vidéo direct ----
   const info = _infoVideo('fichier', url, { hls: /\.m3u8(\?|$)/i.test(url) });
-  if (!/\.(mp4|webm|ogg|mov|m4v|m3u8)(\?|$)/i.test(url) && !/firebasestorage|cloudflarestream|videodelivery|mux\.com/i.test(url)) {
+  if (!/\.(mp4|webm|ogg|mov|m4v|m3u8)(\?|$)/i.test(url) && !/supabase\.co\/storage|firebasestorage|cloudflarestream|videodelivery|mux\.com/i.test(url)) {
     info.avertissement = 'Plateforme non reconnue : ce lien sera lu comme un fichier vidéo direct.';
   }
   return info;

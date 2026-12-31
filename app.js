@@ -1,13 +1,11 @@
 /* =========================================================================
    A.R.M — SITE PUBLIC
-   Tout texte venant de Firestore passe par esc() (voir utils.js) avant
+   Tout texte venant de la base passe par esc() (voir utils.js) avant
    d'être affiché : c'est ce qui protège le site et le tableau de bord
    contre l'injection de code via le chat ou les formulaires publics.
    ========================================================================= */
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const inc = (n) => firebase.firestore.FieldValue.increment(n);
+// db est fourni par supabase-client.js
 
 document.getElementById('anneeFooter').textContent = new Date().getFullYear();
 document.querySelectorAll('.arm-logo').forEach(img => { img.src = LOGO_DATA_URI; });
@@ -174,9 +172,7 @@ document.getElementById('formDeclarationDon').addEventListener('submit', async (
     methode: moyenDon === 'mobile' ? 'mobile_money' : 'virement_bms',
     nom: document.getElementById('donNom').value.trim(),
     contact: document.getElementById('donContact').value.trim(),
-    reference: refDon,
-    statut: 'en attente',      // l'admin confirme à réception des fonds
-    createdAt: Date.now()
+    reference: refDon          // statut et date sont posés par la base
   };
   try {
     await db.collection('dons').add(don);
@@ -203,8 +199,11 @@ function renderRegions() {
     const cSel = document.getElementById('aCercle');
     cSel.innerHTML = '<option value="">Cercle / Commune</option>';
     (REGIONS_MALI[rSel.value] || []).forEach(c => cSel.insertAdjacentHTML('beforeend', `<option value="${esc(c)}">${esc(c)}</option>`));
+    if (rSel.value && !/Bamako|Diaspora/.test(rSel.value)) {
+      cSel.insertAdjacentHTML('beforeend', '<option value="Autre cercle">Autre cercle (à préciser dans Quartier / Ville)</option>');
+    }
   };
-  document.getElementById('statPubRegions').textContent = Object.keys(REGIONS_MALI).length;
+  document.getElementById('statPubRegions').textContent = Object.keys(REGIONS_MALI).filter(r => !/Bamako|Diaspora/.test(r)).length;
 }
 
 function afficherEtape(n) {
@@ -254,14 +253,12 @@ document.getElementById('formAdhesion').addEventListener('submit', async (e) => 
   const data = {
     nom: v('aNom'), prenom: v('aPrenom'), tel: v('aTel'), email: v('aEmail'),
     profession: v('aProfession'), pays: v('aPays'), region: v('aRegion'),
-    cercle: v('aCercle'), quartier: v('aQuartier'), message: v('aMessage'),
-    statut: 'en attente', createdAt: Date.now()
+    cercle: v('aCercle'), quartier: v('aQuartier'), message: v('aMessage')
   };
   const bouton = document.getElementById('btnEnvoyerAdhesion');
   bouton.disabled = true;
   try {
     await db.collection('adhesions').add(data);
-    db.collection('compteurs').doc('global').set({ adhesions: inc(1) }, { merge: true }).catch(() => {});
     const box = document.getElementById('adhesionConfirm');
     box.classList.remove('hidden');
     box.innerHTML = `✅ Merci <b>${esc(data.prenom)}</b> ! Votre demande d'adhésion a bien été reçue. Elle sera validée par l'administration du parti.`;
@@ -288,7 +285,8 @@ function carteActu(id, a) {
       <div class="p-5 flex-1 flex flex-col">
         <p class="text-xs muted mb-1">${esc(a.date || '')}${a.lieu ? ' · 📍 ' + esc(a.lieu) : ''}</p>
         <h3 class="serif font-bold text-lg mb-2 leading-snug">${esc(a.titre || '')}</h3>
-        <p class="text-sm muted line-clamp-3 mb-4">${esc(contenu)}</p>
+        <p class="text-sm muted line-clamp-3 mb-1">${esc(contenu)}</p>
+        ${contenu.length > 140 ? `<a href="?actu=${encodeURIComponent(id)}" class="text-sm font-semibold mb-3" style="color:var(--vert)">Lire la suite</a>` : ''}
         <div class="mt-auto flex flex-wrap items-center gap-3">
           ${visio ? `<a href="${visio}" target="_blank" rel="noopener" class="text-sm font-bold" style="color:var(--vert)">🎥 Rejoindre la visio</a>` : ''}
           <button type="button" class="text-sm font-semibold muted ml-auto" data-partage="${esc(id)}">↗ Partager</button>
@@ -315,7 +313,7 @@ document.getElementById('actualitesGrid').addEventListener('click', async (e) =>
   if (!btn) return;
   const item = actusChargees.find(x => x.id === btn.dataset.partage);
   if (!item) return;
-  const url = location.origin + location.pathname + '#actu-' + item.id;
+  const url = location.origin + location.pathname + '?actu=' + encodeURIComponent(item.id);
   const texte = (item.a.titre || 'Actualité A.R.M') + ' — A.R.M';
   if (navigator.share) {
     try { await navigator.share({ title: texte, url }); } catch (err) {}
@@ -338,6 +336,37 @@ function chargerActualites() {
     }
   });
   liste.demarrer();
+}
+
+/* Lien partagé (?actu=...) : ouvre directement l'actualité concernée */
+async function ouvrirActuPartagee() {
+  const id = new URLSearchParams(location.search).get('actu');
+  if (!id || id.includes('/')) return;
+  try {
+    const doc = await db.collection('actualites').doc(id).get();
+    if (!doc.exists) return;
+    const a = doc.data();
+    const image = safeUrl(a.image), visio = safeUrl(a.lienVisio);
+    const fond = document.createElement('div');
+    fond.id = 'actuPartagee';
+    fond.setAttribute('role', 'dialog');
+    fond.setAttribute('aria-modal', 'true');
+    fond.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);overflow:auto;padding:20px;';
+    fond.innerHTML = `<div class="card" style="max-width:720px;margin:24px auto;padding:24px">
+      <button type="button" class="btn btn-ghost" data-fermer style="float:right">Fermer ✕</button>
+      <p class="text-xs muted">${esc(a.date || '')}${a.lieu ? ' · 📍 ' + esc(a.lieu) : ''}</p>
+      <h2 class="font-bold text-2xl mb-4">${esc(a.titre || '')}</h2>
+      ${image ? `<img src="${image}" alt="" style="width:100%;border-radius:12px;margin-bottom:16px">` : ''}
+      <p style="white-space:pre-line">${esc(a.contenu || '')}</p>
+      ${visio ? `<p class="mt-4"><a href="${visio}" target="_blank" rel="noopener" class="font-bold" style="color:var(--vert)">🎥 Rejoindre la visio</a></p>` : ''}
+    </div>`;
+    const fermer = () => { fond.remove(); history.replaceState(null, '', location.pathname); document.removeEventListener('keydown', touche); };
+    const touche = e => { if (e.key === 'Escape') fermer(); };
+    fond.addEventListener('click', e => { if (e.target === fond || e.target.closest('[data-fermer]')) fermer(); });
+    document.addEventListener('keydown', touche);
+    document.body.appendChild(fond);
+    fond.querySelector('[data-fermer]').focus();
+  } catch (err) { console.warn('actualité partagée :', err.message); }
 }
 
 /* ===================== CHAT PUBLIC ===================== */
@@ -368,7 +397,7 @@ document.getElementById('chatForm').addEventListener('submit', async (e) => {
   if (!nom || !message) return;
   try { localStorage.setItem('arm-chat-nom', nom); } catch (err) {}
   try {
-    await db.collection('chat').add({ nom, message, createdAt: Date.now() });
+    await db.collection('chat').add({ nom, message });
     document.getElementById('chatMsg').value = '';
   } catch (err) {
     console.error(err);
@@ -380,12 +409,11 @@ document.getElementById('chatForm').addEventListener('submit', async (e) => {
 document.getElementById('formContact').addEventListener('submit', async (e) => {
   e.preventDefault();
   const v = id => document.getElementById(id).value.trim();
-  const data = { nom: v('cNom'), email: v('cEmail'), sujet: v('cSujet'), message: v('cMessage'), lu: false, createdAt: Date.now() };
+  const data = { nom: v('cNom'), email: v('cEmail'), sujet: v('cSujet'), message: v('cMessage') };
   const bouton = e.target.querySelector('button');
   bouton.disabled = true;
   try {
     await db.collection('messages').add(data);
-    db.collection('compteurs').doc('global').set({ messages: inc(1) }, { merge: true }).catch(() => {});
     toast('✅ Message envoyé. Nous vous répondrons rapidement.');
     e.target.reset();
   } catch (err) {
@@ -420,5 +448,6 @@ renderRegions();
 majAffichageDon();
 chargerContenuDynamique();
 chargerActualites();
+ouvrirActuPartagee();
 initChat();
 observerFadeIn();

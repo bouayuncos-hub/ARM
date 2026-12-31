@@ -1,11 +1,11 @@
 /* Service worker A.R.M
    - Réseau d'abord, cache en secours (le site reste consultable hors ligne).
-   - Ne touche QU'AUX fichiers du site lui-même : les requêtes Firebase
+   - Ne touche QU'AUX fichiers du site lui-même : les requêtes Supabase
      (temps réel, connexion admin) ne doivent jamais être mises en cache.
    - Changer CACHE à chaque mise en ligne force les téléphones à prendre
      la nouvelle version. */
-const CACHE = 'arm-cache-v4';
-const ASSETS = ['./', 'index.html', 'app.js', 'armtv.js', 'data.js', 'utils.js', 'video-embed.js', 'infinite-scroll.js',
+const CACHE = 'arm-cache-v6';
+const ASSETS = ['./', 'index.html', 'app.js', 'armtv.js', 'data.js', 'utils.js', 'supabase-client.js', 'video-embed.js', 'infinite-scroll.js',
                 'manifest.json', 'logo.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;          // Firebase, CDN : on laisse passer
+  if (url.origin !== self.location.origin) return;          // Supabase, CDN : on laisse passer
   if (url.pathname.endsWith('admin.html') || url.pathname.endsWith('admin.js')) return; // admin toujours à jour
 
   e.respondWith(

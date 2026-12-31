@@ -1,5 +1,5 @@
 /* =========================================================================
-   MODULE : DÉFILEMENT INFINI (INFINITE SCROLL) POUR FIRESTORE
+   MODULE : DÉFILEMENT INFINI (INFINITE SCROLL) POUR SUPABASE
    =========================================================================
    Architecture :
    - Pagination par curseur (`startAfter`) au lieu d'un `onSnapshot` global :
@@ -43,6 +43,7 @@ function creerDefilementInfini({ collection, orderBy, pageSize = 20, sentinel, o
       if (snap.empty) {
         termine = true;
         if (sentinel) sentinel.textContent = estPremierePage ? texteVide : texteFin;
+        if (estPremierePage) onPage([], true);   // vide l'ancienne liste
         if (onFin) onFin();
         enCours = false;
         return;
@@ -60,6 +61,8 @@ function creerDefilementInfini({ collection, orderBy, pageSize = 20, sentinel, o
       if (sentinel) sentinel.textContent = 'Chargement impossible pour le moment.';
     }
     enCours = false;
+    // Si le bas de liste est encore visible (grand écran), charge la suite
+    if (observer && sentinel && !termine) { observer.unobserve(sentinel); observer.observe(sentinel); }
   }
 
   function demarrer() {

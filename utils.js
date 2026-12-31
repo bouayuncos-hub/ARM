@@ -1,7 +1,7 @@
 /* =========================================================================
    UTILITAIRES PARTAGÉS (site public + tableau de bord)
    =========================================================================
-   esc()      : neutralise tout texte venant de Firestore avant de l'insérer
+   esc()      : neutralise tout texte venant de la base avant de l'insérer
                 dans la page. Indispensable pour le chat public : sans cela,
                 un visiteur pourrait glisser du code dans un message et
                 prendre le contrôle de la session de l'administrateur.

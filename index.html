@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#0f7a3d">
 <meta property="og:title" content="A.R.M — Alliance pour le Rassemblement Malien">
 <meta property="og:description" content="Fraternité • Liberté • Égalité. Rejoignez le rassemblement pour un Mali uni, fraternel et prospère.">
-<meta property="og:image" content="logo.png">
+<meta property="og:image" content="https://arm-boua.vercel.app/icon-512.png">
+<meta property="og:url" content="https://arm-boua.vercel.app/">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="logo.png">
@@ -26,8 +29,6 @@
   })();
 </script>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
   :root{
     --vert:#0f7a3d; --vert-fonce:#0b5c2e; --or:#e9a800; --rouge:#c1272d; --nuit:#0b1f14;
@@ -148,7 +149,7 @@
     </div>
     <div class="rounded-2xl bg-white/10 border border-white/15 py-4 px-2">
       <p class="stat-num text-2xl md:text-4xl" id="statPubRegions">—</p>
-      <p class="text-[11px] md:text-xs text-white/70 mt-1">Régions & diaspora</p>
+      <p class="text-[11px] md:text-xs text-white/70 mt-1">Régions du Mali</p>
     </div>
     <div class="rounded-2xl bg-white/10 border border-white/15 py-4 px-2">
       <p class="stat-num text-2xl md:text-4xl" id="statPubBureau">—</p>
@@ -430,6 +431,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="supabase-client.js"></script>
 <script src="utils.js"></script>
 <script src="video-embed.js"></script>
 <script src="infinite-scroll.js"></script>
