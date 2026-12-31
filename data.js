@@ -4,8 +4,8 @@ const LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAY
    Cette clé "publishable" est prévue pour être publique : les règles de
    sécurité de la base décident de ce que chacun peut lire ou écrire.
    N'écris JAMAIS ici une clé "secret" ou "service_role". */
-const SUPABASE_URL = "https://dqhphrteorkujdvhlvos.supabase.co";
-const SUPABASE_CLE_PUBLIQUE = "sb_publishable_NcOZD6a4faJy-7YDXOpRHw_MR4L-D1i";
+const SUPABASE_URL = "https://gwcsdoteddjsbnppuwoj.supabase.co";
+const SUPABASE_CLE_PUBLIQUE = "sb_publishable_gx14zATV65BBmout0JMolg_chomiIcS";
 
 /* ================== BUREAU EXECUTIF ================== */
 const BUREAU = [

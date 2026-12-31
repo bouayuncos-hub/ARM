@@ -1,6 +1,6 @@
 -- =====================================================================
 -- A.R.M — Base de données Supabase (projet arm-boua)
--- Déjà appliqué sur le projet. Gardé ici comme sauvegarde de la structure.
+-- À exécuter une seule fois dans un projet Supabase vide (SQL Editor > Run).
 -- =====================================================================
 create schema if not exists private;
 revoke all on schema private from public, anon;
