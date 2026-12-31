@@ -14,6 +14,9 @@
 | `media-gallery.js` | Galerie médias avec compression des photos |
 | `data.js` | Connexion Supabase (projet `arm-boua`), logo, bureau, programme, régions |
 | `manifest.json`, `sw.js` | Installation de l'application sur téléphone |
+| `modernes.js` + `modernes.css` | **Nouveau** — fonctions modernes et Android du site public |
+| `admin-plus.js` + `admin-plus.css` | **Nouveau** — compléments du tableau de bord |
+| `partage-qr.png`, `icon-android-192.png`, `icon-android-512.png` | **Nouveau** — QR code du site et icônes Android |
 | `logo.png`, `icon-192.png`, `icon-512.png` | Logo et icônes |
 
 ⚠️ Ces fichiers **remplacent entièrement** la version en ligne : glisse-les tous en même temps, sans en oublier, en particulier `supabase-client.js`, `utils.js` et `video-embed.js`.
@@ -39,7 +42,7 @@
 - Admin : numéros Mobile Money et lien de paiement carte modifiables, modification des vidéos ARM TV, réordonnancement (↑ ↓) du bureau et du programme, bouton « 📋 Lien » dans la galerie pour réutiliser une photo dans une actualité.
 
 ## 4. Base de données Supabase
-- Projet : **arm-boua** (offre gratuite, région Paris). Tables, droits et stockage des photos sont **déjà installés**.
+- Projet : **arm-boua** (offre gratuite, région Irlande). Tables, droits et stockage des photos sont **déjà installés**.
 - `supabase-schema.sql` est la sauvegarde de cette structure : ne le relance pas sur le projet existant.
 - Un visiteur peut envoyer une adhésion, un don, un message ou un chat, mais ne peut jamais lire les adhésions, dons et messages. Seul l'administrateur le peut.
 - Les statistiques sont calculées par la base : personne ne peut les truquer.
@@ -86,3 +89,13 @@ Dans la liste : **✔ Publier**, **⏸ Retirer** (la vidéo disparaît du site s
 - **Miniature** : automatique pour YouTube. Pour les autres, envoie une image dans « Galerie médias », clique « 📋 Lien » et colle-la dans « Miniature ».
 - **Direct** : la zone « Diffusion en direct » accepte maintenant un lien **YouTube Live** ou **Facebook Live**, en plus des flux `.m3u8`.
 - Seul l'administrateur peut publier une vidéo.
+
+## 10. Nouveautés de la version 8
+**Site public** : barre de navigation en bas sur téléphone, touche Retour d'Android qui ferme les fenêtres, raccourcis par appui long sur l'icône, partage avec QR code et WhatsApp, lecture vocale des actualités, ajout à Google Agenda, compte à rebours des événements, montant en FCFA, boutons Copier, texte plus grand, bandeau hors connexion, brouillon d'adhésion.
+
+**Tableau de bord** : ajouter et modifier une adhésion ou un don, rechercher dans toutes les adhésions, répondre à un message, écrire dans le chat au nom de l'A.R.M, choisir une photo depuis un formulaire, annuler la modification d'une actualité, et télécharger une sauvegarde complète (Statistiques).
+Dans « Contenu du site » : annonce en haut du site, textes de l'accueil, réseaux sociaux, sections à afficher ou à masquer.
+
+**Base de données** : rien à changer, aucun fichier SQL à relancer.
+
+**Revenir en arrière** : dans `index.html`, enlève les lignes `modernes.css` et `modernes.js` ; dans `admin.html`, les lignes `admin-plus.css` et `admin-plus.js`.
