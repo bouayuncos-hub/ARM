@@ -87,3 +87,7 @@ Les fonctions « Faire un don » et « ARM TV » (avec le direct) sont retirées
 **Signature** : gardée dans la base privée, modifiable dans « Contenu du site ». Ne la mets jamais dans ce dépôt : il est public.
 
 **Médias** : les photos publiées depuis l'onglet Photos (bouton ✅ / 🚫, légende) et les vidéos (lien ou fichier MP4 / WebM de 50 Mo maximum).
+
+## 13. Version 13 : installation en un clic
+Un clic sur « 📲 Installer » suffit avec Chrome, Edge, Samsung Internet et les navigateurs de la même famille. Depuis Firefox, Facebook ou Instagram, le site s'ouvre dans Chrome (Android) ou Edge (Windows), qui propose l'installation. Sur iPhone, iPad et Safari Mac, Apple interdit l'installation automatique : un guide court s'affiche.
+Lien à partager pour proposer directement l'installation : `https://arm-boua.vercel.app/?installer=1`

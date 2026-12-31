@@ -111,8 +111,10 @@
   });
 
   /* ---------- Installer l'application : bouton visible sur tous les appareils ----------
-     Si le navigateur sait installer tout seul (Chrome, Edge, Samsung…), un clic suffit :
-     c'est app.js qui s'en charge. Sinon (iPhone, Firefox…), un guide adapté s'ouvre. */
+     - Chrome, Edge, Samsung Internet, Opera, Brave… : un clic, le navigateur demande confirmation.
+     - Firefox, Facebook, Instagram… : un clic ouvre le site dans Chrome (Android) ou Edge (Windows),
+       qui propose aussitôt l'installation (adresse ?installer=1).
+     - iPhone / iPad et Safari sur Mac : Apple n'autorise aucun site à s'installer seul → guide. */
   essayer('installation', () => {
     const enApp = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
     const dansApp = enApp();                               // ouvert depuis l'application : on propose les autres appareils
@@ -129,14 +131,28 @@
         'Ouvrez le site dans <b>Chrome</b>.', 'Touchez le menu <b>⋮</b> en haut à droite (<b>☰</b> en bas avec Samsung Internet).',
         'Choisissez <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.', 'Confirmez avec <b>Installer</b> ou <b>Ajouter</b>.']],
       ['iphone', '🍎 iPhone ou iPad', [
-        'Ouvrez le site dans <b>Safari</b>.', 'Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut). S\'il n\'est pas visible, touchez d\'abord <b>•••</b>.',
+        'Ouvrez le site dans <b>Safari</b>.', 'Touchez le bouton <b>Partager</b> <svg class="arm-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>. S\'il n\'est pas visible, touchez d\'abord <b>•••</b>.',
         'Faites défiler et choisissez <b>Sur l\'écran d\'accueil</b>.', 'Touchez <b>Ajouter</b>.']],
       ['ordinateur', '💻 Ordinateur', [
         '<b>Chrome ou Edge :</b> cliquez sur l\'icône d\'installation à droite de la barre d\'adresse, puis sur <b>Installer</b>.',
         '<b>Safari sur Mac :</b> menu <b>Fichier</b>, puis <b>Ajouter au Dock</b>.', '<b>Autre navigateur :</b> ouvrez le site dans Chrome ou Edge.']]
     ];
     const appareil = iphone ? 'iphone' : android ? 'android' : 'ordinateur';
-    if (integre) feuille.insertAdjacentHTML('beforeend', '<p class="arm-alerte">Vous êtes dans une autre application (Facebook, Instagram…). Ouvrez d\'abord le site dans <b>' + (iphone ? 'Safari' : 'Chrome') + '</b> : copiez le lien ci-dessous et collez-le dans ce navigateur.</p>');
+    const sait = 'onbeforeinstallprompt' in window && !integre;   // navigateur capable d'installer en un clic
+    const cible = 'arm-boua.vercel.app/?installer=1';
+    // Pont vers un navigateur qui sait installer
+    const pont = dansApp || sait ? null
+      : android ? ['Chrome', 'intent://' + cible + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome') + ';end']
+      : iphone && integre ? ['Safari', 'x-safari-https://' + cible]
+      : /Windows/.test(ua) ? ['Edge', 'microsoft-edge:https://' + cible] : null;
+    const direct = bouton('📲 Installer maintenant', () => { fermer(); entete.click(); }, 'btn btn-primary');
+    direct.id = 'armDirect'; direct.hidden = true; feuille.appendChild(direct);
+    if (pont) {
+      feuille.insertAdjacentHTML('beforeend', '<p class="arm-alerte">' + (integre ? 'Vous êtes dans une autre application (Facebook, Instagram…).' : 'Ce navigateur ne sait pas installer d\'application.') + ' Ouvrez le site dans <b>' + pont[0] + '</b> pour l\'installer.</p>');
+      const l = document.createElement('a');
+      l.id = 'armPont'; l.className = 'btn btn-primary'; l.href = pont[1]; l.textContent = '↗ Ouvrir dans ' + pont[0];
+      feuille.appendChild(l);
+    }
     GUIDES.sort((a, b) => (b[0] === appareil) - (a[0] === appareil)).forEach(([id, nom, etapes]) => feuille.insertAdjacentHTML('beforeend',
       `<details class="arm-guide" data-guide="${id}"${id === appareil ? ' open' : ''}><summary>${nom}</summary><ol>${etapes.map(e => '<li>' + e + '</li>').join('')}</ol></details>`));
     if (mac) feuille.querySelector('[data-guide="ordinateur"] ol').prepend(feuille.querySelector('[data-guide="ordinateur"] li:nth-child(2)'));
@@ -144,10 +160,29 @@
     terminer();
 
     const entete = $('installBtn');
-    const pret = () => typeof deferredPrompt !== 'undefined' && !!deferredPrompt;
+    if (!deferredPrompt && window.armInvite) deferredPrompt = window.armInvite;   // reçue avant le chargement d'app.js
+    const pret = () => !!deferredPrompt;
+    const montrerDirect = () => { direct.hidden = !pret(); };
+    addEventListener('beforeinstallprompt', () => setTimeout(montrerDirect, 0));
+    const guide = () => { montrerDirect(); ouvrir(); };
+    let attente = false;
+    async function lancer() {
+      if (pret()) { entete.click(); return; }                // app.js affiche la demande du navigateur
+      if (attente) return;
+      if (sait && !dansApp) {
+        // Juste après l'ouverture du site, le navigateur a besoin de quelques secondes pour se préparer.
+        const fin = Math.min(performance.now() + 2500, 7000);
+        attente = true;
+        if (performance.now() < fin) toast('⏳ Préparation de l\'installation…');
+        while (!pret() && performance.now() < fin) await new Promise(r => setTimeout(r, 100));
+        attente = false;
+        if (pret()) { entete.click(); return; }
+      }
+      guide();
+      if (pont && !iphone) location.href = pont[1];          // un seul clic : on ouvre directement l'autre navigateur
+    }
     // app.js traite déjà le clic quand l'installation directe est possible.
-    entete.addEventListener('click', () => { if (!pret()) ouvrir(); });
-    const lancer = () => { if (pret()) entete.click(); else ouvrir(); };
+    entete.addEventListener('click', () => { if (!pret()) lancer(); });
     const libelle = dansApp ? '📲 Installer sur un autre appareil' : '📲 Installer l\'application';
     const heros = bouton(libelle, lancer, 'btn arm-installer');
     document.querySelector('#accueil a[href="#adhesion"]').after(heros);
@@ -160,6 +195,19 @@
     new MutationObserver(maj).observe(entete, { attributes: true, attributeFilter: ['class'] });
     addEventListener('appinstalled', () => { fermer(); toast('✅ Application A.R.M installée'); });
     maj();
+
+    // Déjà installée ? (Chrome Android sait le dire)
+    if (!dansApp && navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(l => {
+      if (l.length) feuille.querySelector('h2').insertAdjacentHTML('afterend', '<p class="arm-alerte text-center">✅ L\'application est déjà installée : ouvrez-la avec l\'icône A.R.M de votre écran d\'accueil.</p>');
+    }).catch(() => {});
+
+    // Arrivée depuis un autre navigateur : l'installation est proposée tout de suite
+    const p = new URLSearchParams(location.search);
+    if (p.has('installer')) {
+      p.delete('installer');
+      history.replaceState(history.state, '', location.pathname + (p.size ? '?' + p : '') + location.hash);
+      if (!dansApp) guide();
+    }
   });
 
   /* ---------- Barre de navigation en bas (téléphones) ---------- */

@@ -63,3 +63,7 @@ dialog.arm-photo[open]{display:grid;place-items:center;}
 .arm-photo [data-a="x"]{top:calc(12px + env(safe-area-inset-top));right:12px;}
 .arm-photo [data-a="-1"]{left:10px;top:50%;}.arm-photo [data-a="1"]{right:10px;top:50%;}
 @media (prefers-reduced-motion:reduce){.arm-vignette img{transition:none;}}
+
+.arm-ico{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;color:#0a7cff;}
+#armDirect[hidden]{display:none;}
+#armDirect{font-size:1.1rem;padding:16px;}
