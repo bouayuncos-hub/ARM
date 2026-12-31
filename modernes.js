@@ -167,7 +167,7 @@
   essayer('barre du bas', () => {
     const barre = document.createElement('nav');
     barre.className = 'arm-barre'; barre.setAttribute('aria-label', 'Navigation rapide');
-    barre.innerHTML = [['accueil', '🏠', 'Accueil'], ['actualites', '📰', 'Actus'], ['adhesion', '🤝', 'Adhérer'], ['videos', '🎬', 'Vidéos'], ['contact', '✉️', 'Contact']]
+    barre.innerHTML = [['accueil', '🏠', 'Accueil'], ['actualites', '📰', 'Actus'], ['adhesion', '🤝', 'Adhérer'], ['videos', '📷', 'Médias'], ['contact', '✉️', 'Contact']]
       .map(([id, ic, t]) => `<a href="#${id}"><span aria-hidden="true">${ic}</span><span>${t}</span>${id === 'actualites' ? '<i class="arm-point" hidden></i>' : ''}</a>`).join('');
     document.body.appendChild(barre);
     racine.classList.add('avec-barre');

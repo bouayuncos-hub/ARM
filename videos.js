@@ -111,4 +111,4 @@ async function videosInit() {
   videothequeRender();
 }
 
-videosInit();
+const videosPretes = videosInit();

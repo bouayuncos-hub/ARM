@@ -80,6 +80,73 @@
     });
   }
 
+  /* ---------- Carte, certificat et lien privé du membre ---------- */
+  async function documentMembre(id, type) {
+    try {
+      const [a, s] = await Promise.all([lireFiche('adhesions', id), db.collection('documents_prives').doc('signature').get()]);
+      if (!a) return;
+      const sig = s.data() || {};
+      if (!sig.image) toast('Aucune signature enregistrée : ajoute-la dans « Contenu du site »', 'erreur');
+      toast('📄 ' + await ArmDocuments.telecharger(type, { ...a, signature: sig.image, president: sig.nom }) + ' téléchargé');
+    } catch (e) { console.error(e); toast(e.message || 'PDF impossible', 'erreur'); }
+  }
+  async function envoyerLien(id) {
+    const f = window.open('', '_blank');                     // ouvert tout de suite, sinon le téléphone bloque la fenêtre
+    const a = await lireFiche('adhesions', id);
+    if (!a || !a.codeSuivi) { if (f) f.close(); return; }
+    let tel = a.tel.replace(/[^\d+]/g, '').replace(/^(\+|00)/, '');
+    if (tel.length === 8) tel = '223' + tel;                 // numéro malien sans indicatif
+    const t = `Bonjour ${a.prenom}, votre adhésion à l'A.R.M est validée. Votre numéro : ${a.numero}.\nTéléchargez votre carte de membre et votre certificat ici (lien personnel, ne le partagez pas) :\n${ArmDocuments.SITE}membre.html#code=${a.codeSuivi}`;
+    const u = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(t);
+    if (f) { f.opener = null; f.location = u; } else location.href = u;
+  }
+
+  /* ---------- Signature du président (gardée dans la base privée) ---------- */
+  essayer('signature', () => {
+    const nom = el('input', { className: 'ap-champ', maxLength: 80, placeholder: 'Nom du président', required: true });
+    const img = el('img', { alt: 'Signature actuelle', style: 'max-height:110px;max-width:100%;background:#fff;border-radius:8px;padding:6px' });
+    const fichier = el('input', { type: 'file', accept: 'image/png,image/jpeg', className: 'text-sm' });
+    let image = '';
+    const montrer = () => { img.style.display = image ? '' : 'none'; if (image) img.src = image; };
+    fichier.onchange = () => {
+      const f = fichier.files[0]; if (!f) return;
+      const u = URL.createObjectURL(f), i = new Image();
+      i.onload = () => { const r = Math.min(1, 900 / i.width), c = el('canvas', { width: Math.round(i.width * r), height: Math.round(i.height * r) }); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); image = c.toDataURL('image/png'); URL.revokeObjectURL(u); montrer(); };
+      i.onerror = () => toast('Image illisible', 'erreur');
+      i.src = u;
+    };
+    const form = el('form', { className: 'card p-4', id: 'formSignature' }, el('h3', { className: 'font-bold mb-1', textContent: '✍️ Signature des cartes et certificats' }),
+      el('p', { className: 'text-xs text-gray-500 mb-3', textContent: 'Elle apparaît uniquement sur les documents des membres validés. Pour la changer, choisis une image PNG à fond transparent.' }),
+      img, el('div', { className: 'grid md:grid-cols-2 gap-3 my-3' }, nom, fichier), el('button', { className: 'ap-btn ap-vert w-full', textContent: 'Enregistrer' }));
+    form.onsubmit = e => { e.preventDefault(); if (!image) { toast('Choisis une image de signature', 'erreur'); return; } action(db.collection('documents_prives').doc('signature').set({ nom: nom.value.trim(), image }), 'Signature enregistrée'); };
+    $('formInfo').closest('.card').after(form);
+    let lu = false;
+    const charger = async () => {
+      if (lu || $('dashboard').classList.contains('hidden')) return; lu = true;
+      try { const d = (await db.collection('documents_prives').doc('signature').get()).data() || {}; if (!nom.value) nom.value = d.nom || ''; if (!image) { image = d.image || ''; montrer(); } } catch (e) { console.warn('signature :', e.message); }
+    };
+    montrer(); new MutationObserver(charger).observe($('dashboard'), { attributes: true, attributeFilter: ['class'] }); charger();
+  });
+
+  /* ---------- Vidéo envoyée depuis l'appareil ---------- */
+  essayer('vidéo', () => {
+    const champ = $('tvFichier'), msg = $('tvDetection');
+    champ.onchange = async () => {
+      const f = champ.files[0]; if (!f) return;
+      const ext = { 'video/mp4': 'mp4', 'video/webm': 'webm' }[f.type];
+      if (!ext) { toast('Format non accepté : choisis une vidéo MP4 ou WebM', 'erreur'); champ.value = ''; return; }
+      if (f.size > 50 * 1024 * 1024) { toast('Vidéo trop lourde (50 Mo maximum) : publie-la plutôt sur YouTube, puis colle le lien', 'erreur'); champ.value = ''; return; }
+      const boutons = $('formVideos').querySelectorAll('button'); boutons.forEach(b => { b.disabled = true; });
+      msg.textContent = '⏳ Envoi de la vidéo… garde cette page ouverte.';
+      const chemin = Date.now() + '_video.' + ext;
+      const { error } = await _sb.storage.from('videos').upload(chemin, f, { contentType: f.type, cacheControl: '31536000' });
+      boutons.forEach(b => { b.disabled = false; }); champ.value = '';
+      if (error) { console.error(error); msg.textContent = '⚠ Envoi impossible. Vérifie ta connexion et réessaie.'; return; }
+      $('tvUrlVideo').value = _sb.storage.from('videos').getPublicUrl(chemin).data.publicUrl;
+      majDetection(); toast('Vidéo envoyée : donne-lui un titre, puis publie');
+    };
+  });
+
   /* ---------- Boutons ajoutés dans les tableaux ---------- */
   function completerLignes(corps, completer) {
     const passer = () => corps.querySelectorAll('tr[data-id]:not([data-plus])').forEach(tr => { tr.dataset.plus = '1'; completer(tr); });
@@ -87,21 +154,34 @@
     passer();
   }
   essayer('adhésions', () => {
-    completerLignes($('tblAdhesions'), tr => tr.lastElementChild.prepend(bouton('✎ Modifier', () => modifierAdhesion(tr.dataset.id), 'ap-lien')));
-    const champ = el('input', { type: 'search', className: 'ap-champ', placeholder: 'Nom, prénom ou téléphone…', style: 'flex:1;min-width:180px' });
+    completerLignes($('tblAdhesions'), tr => {
+      const c = tr.lastElementChild;
+      c.prepend(bouton('✎ Modifier', () => modifierAdhesion(tr.dataset.id), 'ap-lien'));
+      if (!tr.dataset.membre) return;
+      const l = el('div', { className: 'ap-membre' });
+      [['🪪 Carte', 'carte'], ['📜 Certificat', 'certificat']].forEach(([t, type]) => {
+        const b = bouton(t, async () => { b.disabled = true; await documentMembre(tr.dataset.id, type); b.disabled = false; }, 'ap-lien');
+        l.append(b);
+      });
+      l.append(bouton('💬 Envoyer le lien', () => envoyerLien(tr.dataset.id), 'ap-lien'));
+      c.append(l);
+    });
+    const champ = el('input', { type: 'search', className: 'ap-champ', placeholder: 'Nom, téléphone ou numéro ARM…', style: 'flex:1;min-width:180px' });
     const zone = el('div');
     let numero = 0;
     rechercher = async () => {
       const q = champ.value.replace(/[%*,()"\\]/g, ' ').trim(), n = ++numero;
       zone.replaceChildren();
       if (q.length < 2) return;
-      const { data, error } = await _sb.from('adhesions').select('id,nom,prenom,tel,region,statut')
-        .or(['nom', 'prenom', 'tel'].map(c => `${c}.ilike."%${q}%"`).join(',')).order('created_at', { ascending: false }).limit(50);
+      const chercher = cols => _sb.from('adhesions').select('*')
+        .or(cols.map(c => `${c}.ilike."%${q}%"`).join(',')).order('created_at', { ascending: false }).limit(50);
+      let { data, error } = await chercher(['nom', 'prenom', 'tel', 'numero']);
+      if (error && error.code === '42703') ({ data, error } = await chercher(['nom', 'prenom', 'tel']));
       if (n !== numero) return;
       if (error) { toast('Recherche impossible', 'erreur'); return; }
       zone.append(el('p', { className: 'text-sm font-bold my-2', textContent: data.length ? data.length + (data.length === 50 ? ' premiers résultats' : ' résultat(s)') : 'Aucun résultat' }));
       data.forEach(a => zone.append(el('div', { className: 'flex justify-between items-center gap-3 border-b py-2 text-sm' },
-        el('span', { textContent: `${a.prenom} ${a.nom} · ${a.tel}${a.region ? ' · ' + a.region : ''} · ${a.statut}` }),
+        el('span', { textContent: `${a.numero ? a.numero + ' · ' : ''}${a.prenom} ${a.nom} · ${a.tel}${a.region ? ' · ' + a.region : ''} · ${a.statut}` }),
         bouton('✎ Modifier', () => modifierAdhesion(a.id), 'ap-lien'))));
     };
     let attente;
@@ -175,7 +255,7 @@
   });
 
   /* ---------- Accueil, annonce, réseaux sociaux, sections ---------- */
-  const SECTIONS = { programme: 'Programme', bureau: 'Bureau', adhesion: 'Adhésion', actualites: 'Actualités', videos: 'Vidéothèque', chat: 'Chat', contact: 'Contact' };
+  const SECTIONS = { programme: 'Programme', bureau: 'Bureau', adhesion: 'Adhésion', actualites: 'Actualités', videos: 'Médias', chat: 'Chat', contact: 'Contact' };
   const TEXTES = [
     ['annonce', '📢 Annonce importante en haut du site (vide = aucune)', 200], ['annonceLien', 'Lien de l\'annonce (optionnel)', 500, 'url'],
     ['accroche', 'Petite ligne au-dessus du titre', 80], ['intro', 'Texte de présentation de l\'accueil', 400, 'long'],

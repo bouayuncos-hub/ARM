@@ -109,9 +109,10 @@
       <a href="#bureau" class="nav-link">Bureau</a>
       <a href="#adhesion" class="nav-link">Adhésion</a>
       <a href="#actualites" class="nav-link">Actualités</a>
-      <a href="#videos" class="nav-link">Vidéos</a>
+      <a href="#videos" class="nav-link">Médias</a>
       <a href="#chat" class="nav-link">Chat</a>
       <a href="#contact" class="nav-link">Contact</a>
+      <a href="membre.html" class="nav-link">Espace membre</a>
     </nav>
     <div class="flex items-center gap-2 shrink-0">
       <button id="installBtn" class="hidden btn btn-or !py-2 !px-3 text-xs">📲 Installer</button>
@@ -122,8 +123,9 @@
   <div id="mobileMenu" class="hidden xl:hidden px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm font-semibold">
     <a href="#programme" class="chip text-center">Programme</a><a href="#bureau" class="chip text-center">Bureau</a>
     <a href="#adhesion" class="chip text-center">Adhésion</a>
-    <a href="#actualites" class="chip text-center">Actualités</a><a href="#videos" class="chip text-center">Vidéos</a>
+    <a href="#actualites" class="chip text-center">Actualités</a><a href="#videos" class="chip text-center">Médias</a>
     <a href="#chat" class="chip text-center">Chat</a><a href="#contact" class="chip text-center">Contact</a>
+    <a href="membre.html" class="chip text-center">🪪 Espace membre</a>
   </div>
 </header>
 
@@ -209,7 +211,7 @@
       <div class="etape hidden space-y-4" data-etape="3">
         <textarea id="aMessage" maxlength="1000" placeholder="Pourquoi souhaitez-vous rejoindre l'A.R.M ? (optionnel)" class="field" rows="4"></textarea>
         <div id="recapAdhesion" class="surface-2 rounded-xl p-4 text-sm"></div>
-        <label class="flex gap-2 text-sm muted"><input type="checkbox" id="aConsent" class="mt-1"> J'accepte que mes informations soient utilisées par l'A.R.M pour traiter mon adhésion.</label>
+        <label class="flex gap-2 text-sm muted"><input type="checkbox" id="aConsent" class="mt-1"> J'accepte que mes informations soient utilisées par l'A.R.M pour traiter mon adhésion et établir ma carte de membre.</label>
       </div>
       <p id="adhesionErreur" class="hidden text-sm mt-4" style="color:var(--rouge)"></p>
       <div class="flex justify-between gap-3 mt-6">
@@ -219,6 +221,7 @@
       </div>
     </form>
     <div id="adhesionConfirm" class="hidden mt-4 rounded-xl p-4 text-sm border" style="background:color-mix(in srgb,var(--vert) 10%,transparent);border-color:color-mix(in srgb,var(--vert) 35%,transparent);"></div>
+    <a href="membre.html" class="btn btn-ghost mt-6 w-full">🪪 Déjà membre ? Télécharger ma carte et mon certificat</a>
   </div>
 </section>
 
@@ -235,17 +238,24 @@
   <div id="sentinelActu" class="text-center text-sm muted py-6">Chargement…</div>
 </section>
 
-<!-- ===== VIDÉOTHÈQUE ===== -->
+<!-- ===== MÉDIAS : PHOTOS ET VIDÉOS ===== -->
 <section id="videos" class="py-20 px-4 max-w-6xl mx-auto">
-  <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-    <div>
-      <p class="eyebrow mb-2">Sur nos réseaux</p>
-      <h2 class="section-title">Vidéothèque</h2>
-    </div>
-    <div id="videoFiltres" class="flex flex-wrap gap-2"></div>
+  <p class="eyebrow mb-2">En images</p>
+  <h2 class="section-title mb-6">Médias</h2>
+  <div class="flex gap-2 mb-6">
+    <button type="button" data-media="photos" class="chip actif !text-sm !px-5 !py-2.5">📷 Photos</button>
+    <button type="button" data-media="videos" class="chip !text-sm !px-5 !py-2.5">🎬 Vidéos</button>
   </div>
-  <div id="videoGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-  <p id="videoVide" class="hidden muted text-sm">Aucune vidéo publiée pour le moment.</p>
+  <div id="panneauPhotos">
+    <div id="photoGrid" class="arm-photos"></div>
+    <p id="photoVide" class="hidden muted text-sm">Aucune photo publiée pour le moment.</p>
+    <button type="button" id="photoPlus" class="hidden btn btn-ghost mt-6 mx-auto">Voir plus de photos</button>
+  </div>
+  <div id="panneauVideos" class="hidden">
+    <div id="videoFiltres" class="flex flex-wrap gap-2 mb-6"></div>
+    <div id="videoGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    <p id="videoVide" class="hidden muted text-sm">Aucune vidéo publiée pour le moment.</p>
+  </div>
 </section>
 
 <!-- Lecteur plein écran de la Vidéothèque -->
@@ -325,6 +335,7 @@
 <script src="infinite-scroll.js"></script>
 <script src="app.js"></script>
 <script src="videos.js"></script>
+<script src="photos.js"></script>
 <script src="modernes.js"></script>
 </body>
 </html>

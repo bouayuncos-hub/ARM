@@ -180,10 +180,27 @@ document.getElementById('formAdhesion').addEventListener('submit', async (e) => 
   const bouton = document.getElementById('btnEnvoyerAdhesion');
   bouton.disabled = true;
   try {
-    await db.collection('adhesions').add(data);
+    // Code privé du membre : créé ici, il ouvre son espace (carte et certificat)
+    let code = [...crypto.getRandomValues(new Uint8Array(16))].map(n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n & 31]).join('');
+    try { await db.collection('adhesions').add({ ...data, codeSuivi: code }); }
+    catch (err) {
+      if (!['PGRST204', '42703'].includes(err.code)) throw err;
+      code = '';                                             // base pas encore mise à jour : adhésion simple
+      await db.collection('adhesions').add(data);
+    }
     const box = document.getElementById('adhesionConfirm');
     box.classList.remove('hidden');
     box.innerHTML = `✅ Merci <b>${esc(data.prenom)}</b> ! Votre demande d'adhésion a bien été reçue. Elle sera validée par l'administration du parti.`;
+    if (code) {
+      const joli = code.replace(/(.{4})(?=.)/g, '$1-'), lien = 'https://arm-boua.vercel.app/membre.html#code=' + code;
+      box.insertAdjacentHTML('beforeend', `<p class="mt-3 font-semibold">🔑 Votre code membre, à garder précieusement :</p>
+        <p class="my-2 text-lg font-bold" style="font-family:monospace;overflow-wrap:anywhere">${joli}</p>
+        <p class="mb-3">Après la validation, il vous permettra de télécharger votre carte de membre et votre certificat.</p>
+        <div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary !py-2">📋 Copier mon lien</button><a class="btn btn-ghost !py-2" href="membre.html#code=${code}">Ouvrir mon espace membre</a></div>`);
+      box.querySelector('button').onclick = async () => {
+        try { await navigator.clipboard.writeText(lien); toast('✅ Lien copié : gardez-le'); } catch (e) { prompt('Copiez ce lien :', lien); }
+      };
+    }
     e.target.reset();
     document.getElementById('aCercle').innerHTML = '<option value="">Cercle / Commune</option>';
     afficherEtape(1);

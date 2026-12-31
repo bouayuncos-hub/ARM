@@ -55,10 +55,10 @@ function initGalerieMedias({ db, storage, inputEl, progressEl, gridEl, sentinelE
         const ref = storage.ref(chemin);
         await ref.put(blobCompresse, { contentType: 'image/jpeg' });
         const url = await ref.getDownloadURL();
-        await db.collection('medias').add({
-          url, chemin, nom: f.name,
-          tailleOriginale: f.size, tailleCompressee: blobCompresse.size
-        });
+        const fiche = { url, chemin, nom: f.name, tailleOriginale: f.size, tailleCompressee: blobCompresse.size };
+        const choix = document.getElementById('galeriePublier');
+        try { await db.collection('medias').add({ ...fiche, publie: !!(choix && choix.checked) }); }
+        catch (e) { if (e.code !== 'PGRST204') throw e; await db.collection('medias').add(fiche); }
       } catch (err) {
         console.error('Erreur upload média :', err);
         toast(`Échec de l'envoi de ${f.name}`, 'erreur');
@@ -83,6 +83,7 @@ function initGalerieMedias({ db, storage, inputEl, progressEl, gridEl, sentinelE
         const ko = m.tailleCompressee ? Math.round(m.tailleCompressee / 1024) : '?';
         const div = document.createElement('div');
         div.className = 'card overflow-hidden relative';
+        let publie = m.publie === true, legende = m.legende || '';
         div.innerHTML = `
           <img src="${safeUrl(m.url)}" alt="" class="w-full h-32 object-cover" loading="lazy">
           <div class="p-2 text-[11px] text-gray-500 flex justify-between items-center gap-2">
@@ -91,7 +92,26 @@ function initGalerieMedias({ db, storage, inputEl, progressEl, gridEl, sentinelE
               <button type="button" class="font-bold text-green-700 mr-1" data-act="copier" title="Copier le lien de l'image">📋 Lien</button>
               <button type="button" class="font-bold text-red-600" data-act="supprimer" title="Supprimer">🗑</button>
             </span>
+          </div>
+          <div class="px-2 pb-2 text-xs flex flex-wrap gap-x-3 gap-y-1">
+            <button type="button" class="font-bold" data-act="publier"></button>
+            <button type="button" class="font-bold text-gray-700" data-act="legende">✎ Légende</button>
+            <p class="w-full text-gray-500 break-words" data-legende></p>
           </div>`;
+        const bPub = div.querySelector('[data-act="publier"]');
+        const maj = () => { bPub.textContent = publie ? '✅ Sur le site' : '🚫 Non publiée'; bPub.style.color = publie ? '#0f7a3d' : '#b45309'; bPub.title = publie ? 'Retirer du site' : 'Publier sur le site'; div.querySelector('[data-legende]').textContent = legende; };
+        maj();
+        bPub.onclick = async () => {
+          bPub.disabled = true;
+          try { await db.collection('medias').doc(doc.id).update({ publie: !publie }); publie = !publie; maj(); toast(publie ? 'Photo visible dans Médias' : 'Photo retirée du site'); }
+          catch (e) { console.error(e); toast('Action impossible', 'erreur'); }
+          bPub.disabled = false;
+        };
+        div.querySelector('[data-act="legende"]').onclick = async () => {
+          const t = prompt('Légende de la photo (200 caractères maximum) :', legende); if (t === null) return;
+          try { const v = t.trim().slice(0, 200); await db.collection('medias').doc(doc.id).update({ legende: v }); legende = v; maj(); toast('Légende enregistrée'); }
+          catch (e) { console.error(e); toast('Action impossible', 'erreur'); }
+        };
         div.querySelector('[data-act="copier"]').onclick = async () => {
           try { await navigator.clipboard.writeText(m.url); toast('Lien copié : colle-le dans une actualité ou une miniature'); }
           catch (e) { prompt('Copie ce lien :', m.url); }

@@ -5,7 +5,9 @@
 |---|---|
 | `index.html` | Site public (accueil, programme, bureau, adhésion, actualités, vidéos, chat, contact) |
 | `app.js` | Logique du site public |
-| `videos.js` | Vidéothèque |
+| `videos.js` + `photos.js` | Rubrique Médias (vidéos et photos) |
+| `membre.html` + `membre.js` | Espace membre : carte et certificat en PDF, contrôle des cartes par QR code |
+| `documents.js` | Fabrication des PDF (site et admin) |
 | `video-embed.js` | **Nouveau** — reconnaissance des liens YouTube, Facebook, Instagram, TikTok, X + lecteur |
 | `admin.html` + `admin.js` | Tableau de bord administrateur (`/admin.html`, ou l'icône ⚙ en bas du site) |
 | `utils.js` | **Nouveau** — protection de l'affichage (obligatoire sur les deux pages) |
@@ -74,3 +76,14 @@ Dans « Contenu du site » : annonce en haut du site, textes de l'accueil, rése
 
 ## 11. Version 11 : dons et ARM TV supprimés
 Les fonctions « Faire un don » et « ARM TV » (avec le direct) sont retirées du site et du tableau de bord. La Vidéothèque reste. L'ancienne version est conservée dans l'historique GitHub.
+
+## 12. Version 12 : numéro d'adhésion, carte, certificat et médias
+**Numéro unique** : la base donne un numéro `ARM-ANNÉE-00001` quand l'administrateur valide une adhésion. Il ne change plus jamais. La même personne (nom, prénom, téléphone) ne peut pas avoir deux numéros.
+
+**Membre** : après sa demande, il reçoit un code privé de 16 caractères. Une fois validé, il ouvre `membre.html`, saisit son code et télécharge sa carte et son certificat. La photo de la carte est facultative et reste sur son appareil.
+
+**Administrateur** : onglet Adhésions, sous chaque membre validé : 🪪 Carte, 📜 Certificat, 💬 Envoyer le lien (WhatsApp). Refuser ou supprimer une adhésion ferme l'espace du membre et rend sa carte non valide au contrôle.
+
+**Signature** : gardée dans la base privée, modifiable dans « Contenu du site ». Ne la mets jamais dans ce dépôt : il est public.
+
+**Médias** : les photos publiées depuis l'onglet Photos (bouton ✅ / 🚫, légende) et les vidéos (lien ou fichier MP4 / WebM de 50 Mo maximum).

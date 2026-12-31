@@ -19,7 +19,8 @@
   ],
   "shortcuts": [
     { "name": "Adhérer au parti", "short_name": "Adhérer", "url": "./index.html#adhesion", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ma carte de membre", "short_name": "Ma carte", "url": "./membre.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "Actualités", "url": "./index.html#actualites", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Vidéos", "url": "./index.html#videos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "Médias", "url": "./index.html#videos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

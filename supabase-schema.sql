@@ -152,3 +152,117 @@ values ('medias', 'medias', true, 5242880, array['image/jpeg','image/png','image
 create policy medias_admin_lecture on storage.objects for select to authenticated using (bucket_id = 'medias' and (select private.est_admin()));
 create policy medias_admin_ajout   on storage.objects for insert to authenticated with check (bucket_id = 'medias' and (select private.est_admin()));
 create policy medias_admin_suppr   on storage.objects for delete to authenticated using (bucket_id = 'medias' and (select private.est_admin()));
+
+-- =====================================================================
+-- A.R.M — Numéro d'adhésion unique, carte de membre, certificat, médias
+-- Peut être relancé sans danger. N'efface aucune donnée.
+-- =====================================================================
+begin;
+
+-- ---------- Numéro unique + codes privés ----------
+create sequence if not exists private.numero_membre_seq;
+create or replace function private.nouveau_code() returns text
+language sql volatile set search_path = '' as $$
+  select upper(substr(gen_random_uuid()::text, 1, 8) || substr(gen_random_uuid()::text, 1, 8));
+$$;
+revoke all on function private.nouveau_code() from public, anon, authenticated;
+
+alter table public.adhesions add column if not exists numero text unique;
+alter table public.adhesions add column if not exists valide_le timestamptz;
+alter table public.adhesions add column if not exists code_suivi text unique check (code_suivi ~ '^[0-9A-Z]{16}$');
+alter table public.adhesions add column if not exists code_verif text unique check (code_verif ~ '^[0-9A-Z]{16}$');
+
+-- Le numéro est donné par la base à la première validation, puis ne change plus jamais.
+create or replace function private.avant_adhesion() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare deja text; n bigint;
+begin
+  new.code_suivi := coalesce(new.code_suivi, private.nouveau_code());
+  new.code_verif := coalesce(new.code_verif, private.nouveau_code());
+  if tg_op = 'UPDATE' and old.numero is not null then
+    new.numero := old.numero;
+    new.valide_le := old.valide_le;
+    return new;
+  end if;
+  new.numero := null;
+  new.valide_le := null;
+  if new.statut = 'validé' then
+    select a.numero into deja from public.adhesions a
+     where a.id <> new.id and a.numero is not null
+       and lower(btrim(a.nom)) = lower(btrim(new.nom)) and lower(btrim(a.prenom)) = lower(btrim(new.prenom))
+       and right(regexp_replace(a.tel, '\D', '', 'g'), 8) = right(regexp_replace(new.tel, '\D', '', 'g'), 8)
+     limit 1;
+    if deja is not null then
+      raise exception 'cette personne a déjà le numéro %', deja;
+    end if;
+    n := nextval('private.numero_membre_seq');
+    new.numero := 'ARM-' || to_char(now() at time zone 'Africa/Bamako', 'YYYY') || '-' || lpad(n::text, greatest(5, length(n::text)), '0');
+    new.valide_le := now();
+  end if;
+  return new;
+end $$;
+revoke all on function private.avant_adhesion() from public, anon, authenticated;
+drop trigger if exists numero_adhesion on public.adhesions;
+create trigger numero_adhesion before insert or update on public.adhesions
+  for each row execute function private.avant_adhesion();
+
+-- Adhésions déjà reçues : codes pour toutes, numéro pour celles déjà validées
+update public.adhesions set statut = statut where code_suivi is null or (statut = 'validé' and numero is null);
+grant insert (code_suivi) on public.adhesions to anon;
+
+-- ---------- Signature : lisible par l'administrateur seulement ----------
+create table if not exists public.documents_prives (id text primary key, donnees jsonb not null default '{}');
+alter table public.documents_prives enable row level security;
+revoke all on public.documents_prives from anon, authenticated;
+grant select, insert, update, delete on public.documents_prives to authenticated;
+drop policy if exists admin_tout on public.documents_prives;
+create policy admin_tout on public.documents_prives for all to authenticated
+  using ((select private.est_admin())) with check ((select private.est_admin()));
+
+-- ---------- Espace membre : uniquement avec le code privé à 16 caractères ----------
+create or replace function public.espace_membre(p_code text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare a public.adhesions; s jsonb;
+begin
+  select * into a from public.adhesions
+   where code_suivi = upper(regexp_replace(coalesce(p_code, ''), '[^0-9A-Za-z]', '', 'g'));
+  if not found then return jsonb_build_object('etat', 'inconnu'); end if;
+  if a.statut <> 'validé' then return jsonb_build_object('etat', a.statut, 'prenom', a.prenom); end if;
+  select donnees into s from public.documents_prives where id = 'signature';
+  return jsonb_build_object('etat', 'validé', 'prenom', a.prenom, 'nom', a.nom, 'numero', a.numero,
+    'region', a.region, 'cercle', a.cercle, 'pays', a.pays, 'profession', a.profession,
+    'valideLe', a.valide_le, 'codeVerif', a.code_verif,
+    'signature', s->>'image', 'president', s->>'nom');
+end $$;
+
+-- Contrôle d'une carte (QR code) : le strict minimum, jamais le nom complet
+create or replace function public.verifier_membre(p_code text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce((
+    select jsonb_build_object('valide', true, 'numero', a.numero, 'prenom', a.prenom,
+      'initiale', upper(left(btrim(a.nom), 1)), 'depuis', a.valide_le)
+    from public.adhesions a
+    where a.statut = 'validé' and a.code_verif = upper(regexp_replace(coalesce(p_code, ''), '[^0-9A-Za-z]', '', 'g'))
+  ), jsonb_build_object('valide', false));
+$$;
+revoke all on function public.espace_membre(text), public.verifier_membre(text) from public;
+grant execute on function public.espace_membre(text), public.verifier_membre(text) to anon, authenticated;
+
+-- ---------- Médias : l'administrateur choisit les photos visibles ----------
+alter table public.medias add column if not exists publie boolean not null default false;
+alter table public.medias add column if not exists legende text not null default '' check (char_length(legende) <= 200);
+grant select (id, url, legende, publie, created_at) on public.medias to anon;
+drop policy if exists lecture_publiees on public.medias;
+create policy lecture_publiees on public.medias for select to anon using (publie);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('videos', 'videos', true, 52428800, array['video/mp4','video/webm']) on conflict (id) do nothing;
+drop policy if exists videos_admin_lecture on storage.objects;
+drop policy if exists videos_admin_ajout on storage.objects;
+drop policy if exists videos_admin_suppr on storage.objects;
+create policy videos_admin_lecture on storage.objects for select to authenticated using (bucket_id = 'videos' and (select private.est_admin()));
+create policy videos_admin_ajout   on storage.objects for insert to authenticated with check (bucket_id = 'videos' and (select private.est_admin()));
+create policy videos_admin_suppr   on storage.objects for delete to authenticated using (bucket_id = 'videos' and (select private.est_admin()));
+
+commit;
+notify pgrst, 'reload schema';

@@ -118,7 +118,7 @@ $('formMdp').addEventListener('submit', async (e) => {
 
 /* ===================== EXPORT CSV ===================== */
 const EXPORTS = {
-  adhesions: ['nom', 'prenom', 'tel', 'email', 'profession', 'pays', 'region', 'cercle', 'quartier', 'message', 'statut', 'createdAt'],
+  adhesions: ['numero', 'nom', 'prenom', 'tel', 'email', 'profession', 'pays', 'region', 'cercle', 'quartier', 'message', 'statut', 'createdAt'],
   messages: ['nom', 'email', 'sujet', 'message', 'lu', 'createdAt']
 };
 function celluleCsv(v) {
@@ -179,8 +179,8 @@ function demarrerAdhesions() {
       docs.forEach(doc => {
         const a = doc.data();
         tbody.insertAdjacentHTML('beforeend', `
-          <tr data-id="${doc.id}">
-            <td><b>${esc(a.prenom)} ${esc(a.nom)}</b><br><span class="text-gray-400">${esc(a.email)}</span>
+          <tr data-id="${doc.id}" data-membre="${a.numero && a.statut === 'validé' ? 1 : ''}">
+            <td><b>${esc(a.prenom)} ${esc(a.nom)}</b>${a.numero ? `<br><b style="color:#c1272d">${esc(a.numero)}</b>` : ''}<br><span class="text-gray-400">${esc(a.email)}</span>
               ${a.profession ? `<br><span class="text-gray-400">${esc(a.profession)}</span>` : ''}
               ${a.message ? `<br><i class="text-gray-500">« ${esc(a.message)} »</i>` : ''}</td>
             <td><a class="text-green-700" href="tel:${esc(telLien(a.tel))}">${esc(a.tel)}</a></td>
@@ -209,7 +209,7 @@ $('tblAdhesions').addEventListener('click', async (e) => {
     if (await action(ref.delete(), 'Adhésion supprimée')) b.closest('tr').remove();
   } else {
     const statut = b.dataset.act === 'valider' ? 'validé' : 'refusé';
-    if (await action(ref.update({ statut }), 'Adhésion ' + statut + 'e')) b.closest('tr').children[5].innerHTML = pill(statut);
+    if (await action(ref.update({ statut }), 'Adhésion ' + statut + 'e')) listeAdhesions.rafraichir();   // affiche le numéro donné par la base
   }
 });
 
@@ -349,7 +349,7 @@ $('tblChat').addEventListener('click', async (e) => {
 /* ===================== VIDÉOS =====================
    L'admin colle un lien (YouTube, Facebook, Instagram, TikTok, X ou fichier).
    La plateforme est reconnue, un aperçu s'affiche, puis la vidéo est publiée
-   dans la Vidéothèque du site.
+   dans la rubrique Médias du site.
    statut : 'approuvé' = publiée · 'en attente' = brouillon · 'refusé' = retirée */
 const tvCache = {};
 let listeTv;
@@ -484,7 +484,11 @@ $('listeVideos').addEventListener('click', async (e) => {
   const ref = db.collection('armtv_videos').doc(id);
   const act = b.dataset.act;
   if (act === 'supprimer') {
-    if (confirm('Supprimer définitivement cette vidéo ?') && await action(ref.delete(), 'Vidéo supprimée')) carte.remove();
+    if (confirm('Supprimer définitivement cette vidéo ?') && await action(ref.delete(), 'Vidéo supprimée')) {
+      carte.remove();
+      const fichier = ((tvCache[id] || {}).urlVideo || '').split(SUPABASE_URL + '/storage/v1/object/public/videos/')[1];
+      if (fichier) _sb.storage.from('videos').remove([decodeURIComponent(fichier)]).catch(() => {});
+    }
   } else if (act === 'modifier') {
     const v = tvCache[id]; if (!v) return;
     $('tvId').value = id;
