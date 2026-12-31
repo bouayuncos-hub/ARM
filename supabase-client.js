@@ -18,7 +18,7 @@ const _sb = supabase.createClient(SUPABASE_URL, SUPABASE_CLE_PUBLIQUE, {
 
 const _snake = k => k.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 const _camel = k => k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-const _TABLES_JSON = ['contenu', 'armtv_config'];            // un document = { id, donnees }
+const _TABLES_JSON = ['contenu'];           // un document = { id, donnees }
 
 function _versBase(o) {
   const r = {};

@@ -97,8 +97,8 @@ const REGIONS_MALI = {
       N'écris JAMAIS ce mot de passe dans un fichier : tout le dépôt est public. */
 const ADMIN_EMAIL_FIXE = "admin@arm-mali.org";
 
-/* ================== ARM TV — THEMES PRIORITAIRES ================== */
-const THEMES_ARMTV = [
+/* ================== VIDÉOS — THÈMES ================== */
+const THEMES_VIDEOS = [
   "Actualités du Mali", "Actualités de l'AES", "Actualités africaines", "Histoire du Mandé",
   "Culture malienne", "Traditions et patrimoine", "Tourisme", "Agriculture", "Économie",
   "Éducation", "Santé", "Sport", "Musique", "Développement local", "Diaspora malienne",
@@ -109,6 +109,5 @@ const PARTY_INFO = {
   nom: "Alliance pour le Rassemblement Malien",
   sigle: "A.R.M",
   devise: "Fraternité • Liberté • Égalité",
-  siege: "Sebenikoro, Rue 530, Porte 245, Bamako, Mali",
-  banque: "BMS SA — Compte épargne Mali"
+  siege: "Sebenikoro, Rue 530, Porte 245, Bamako, Mali"
 };

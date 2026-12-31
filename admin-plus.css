@@ -28,6 +28,5 @@ dialog.ap .ap-pied{display:flex;gap:8px;justify-content:flex-end;position:sticky
   #tblAdhesions td:nth-child(2)::before{content:"Tél : ";color:#6b7280;}
   #tblAdhesions td:nth-child(3)::before{content:"Région : ";color:#6b7280;}
   #tblAdhesions td:nth-child(4)::before{content:"Cercle : ";color:#6b7280;}
-  #tblDons td:nth-child(4)::before{content:"Réf. : ";color:#6b7280;}
   #tblMessages td:nth-child(3)::before{content:"Sujet : ";color:#6b7280;}
 }

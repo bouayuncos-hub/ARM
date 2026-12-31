@@ -1,6 +1,6 @@
 /* =========================================================================
    A.R.M — CONTRÔLE TOTAL DU TABLEAU DE BORD (chargé après admin.js)
-   Ajoute ce qui manquait : créer / modifier adhésions et dons, rechercher,
+   Ajoute ce qui manquait : créer / modifier une adhésion, rechercher,
    répondre, choisir une photo, textes de l'accueil, réseaux sociaux,
    sections masquées, sauvegarde complète.
    Les droits restent ceux de la base : seul le compte administrateur peut agir.
@@ -80,29 +80,6 @@
     });
   }
 
-  /* ---------- Dons ---------- */
-  const champsDon = [
-    { nom: 'montant', libelle: 'Montant en €', type: 'number', requis: true },
-    { nom: 'methode', libelle: 'Méthode', options: [['mobile_money', 'Mobile Money'], ['virement_bms', 'Virement BMS'], ['carte', 'Carte']] },
-    { nom: 'nom', libelle: 'Donateur', max: 80 }, { nom: 'contact', libelle: 'Téléphone ou email', max: 80 },
-    { nom: 'reference', libelle: 'Référence', max: 40 }, { nom: 'statut', libelle: 'Statut (confirmé = argent reçu)', options: ['en attente', 'confirmé'] }
-  ];
-  const ajouterDon = () => fenetre('Ajouter un don', champsDon, { reference: 'DON-ADM-' + Date.now().toString(36).toUpperCase().slice(-6) }, async v => {
-    if (v.statut === 'confirmé') v.confirmeLe = new Date().toISOString();
-    const ok = await action(db.collection('dons').add(v), 'Don ajouté');
-    if (ok) listeDons.rafraichir();
-    return ok;
-  });
-  async function modifierDon(id) {
-    const d = await lireFiche('dons', id);
-    if (d) fenetre('Modifier le don', champsDon, d, async v => {
-      if (v.statut !== d.statut) v.confirmeLe = v.statut === 'confirmé' ? new Date().toISOString() : null;
-      const ok = await action(db.collection('dons').doc(id).update(v), 'Don modifié');
-      if (ok) listeDons.rafraichir();
-      return ok;
-    });
-  }
-
   /* ---------- Boutons ajoutés dans les tableaux ---------- */
   function completerLignes(corps, completer) {
     const passer = () => corps.querySelectorAll('tr[data-id]:not([data-plus])').forEach(tr => { tr.dataset.plus = '1'; completer(tr); });
@@ -130,10 +107,6 @@
     let attente;
     champ.oninput = () => { clearTimeout(attente); attente = setTimeout(rechercher, 350); };
     $('tab-adhesions').prepend(el('div', { className: 'ap-barre' }, bouton('➕ Ajouter une adhésion', ajouterAdhesion, 'ap-btn ap-vert'), champ), zone);
-  });
-  essayer('dons', () => {
-    completerLignes($('tblDons'), tr => tr.lastElementChild.prepend(bouton('✎ Modifier', () => modifierDon(tr.dataset.id), 'ap-lien')));
-    $('tab-dons').prepend(el('div', { className: 'ap-barre' }, bouton('➕ Ajouter un don', ajouterDon, 'ap-btn ap-vert')));
   });
   essayer('messages', () => completerLignes($('tblMessages'), tr => {
     const c = tr.children, mail = c[1].textContent.trim();
@@ -202,10 +175,10 @@
   });
 
   /* ---------- Accueil, annonce, réseaux sociaux, sections ---------- */
-  const SECTIONS = { programme: 'Programme', bureau: 'Bureau', dons: 'Dons', adhesion: 'Adhésion', actualites: 'Actualités', armtv: 'ARM TV', videos: 'Vidéothèque', chat: 'Chat', contact: 'Contact' };
+  const SECTIONS = { programme: 'Programme', bureau: 'Bureau', adhesion: 'Adhésion', actualites: 'Actualités', videos: 'Vidéothèque', chat: 'Chat', contact: 'Contact' };
   const TEXTES = [
     ['annonce', '📢 Annonce importante en haut du site (vide = aucune)', 200], ['annonceLien', 'Lien de l\'annonce (optionnel)', 500, 'url'],
-    ['accroche', 'Petite ligne au-dessus du titre', 80], ['intro', 'Texte de présentation de l\'accueil', 400, 'long'], ['texteDons', 'Texte de la section Dons', 400, 'long'],
+    ['accroche', 'Petite ligne au-dessus du titre', 80], ['intro', 'Texte de présentation de l\'accueil', 400, 'long'],
     ['facebook', 'Facebook', 300, 'url'], ['instagram', 'Instagram', 300, 'url'], ['youtube', 'YouTube', 300, 'url'], ['tiktok', 'TikTok', 300, 'url'], ['x', 'X (Twitter)', 300, 'url'],
     ['whatsapp', 'WhatsApp : lien de groupe / chaîne', 300, 'url']
   ];
@@ -259,7 +232,7 @@
 
   /* ---------- Sauvegarde complète ---------- */
   essayer('sauvegarde', () => {
-    const TABLES = ['adhesions', 'dons', 'messages', 'chat', 'actualites', 'armtv_videos', 'medias', 'contenu', 'armtv_config'];
+    const TABLES = ['adhesions', 'messages', 'chat', 'actualites', 'armtv_videos', 'medias', 'contenu'];
     const b = bouton('💾 Télécharger la sauvegarde', async () => {
       b.disabled = true;
       try {
@@ -271,7 +244,7 @@
       } catch (e) { console.error(e); toast('Sauvegarde impossible', 'erreur'); }
       b.disabled = false;
     }, 'ap-btn ap-vert');
-    $('tab-stats').append(el('div', { className: 'card p-4 md:col-span-4' }, el('h3', { className: 'font-bold mb-1', textContent: 'Sauvegarde complète' }),
-      el('p', { className: 'text-xs text-gray-500 mb-3', textContent: 'Adhésions, dons, messages et contenus dans un seul fichier (les photos restent dans Supabase). Il contient des données personnelles : garde-le en lieu sûr.' }), b));
+    $('tab-stats').append(el('div', { className: 'card p-4 md:col-span-3' }, el('h3', { className: 'font-bold mb-1', textContent: 'Sauvegarde complète' }),
+      el('p', { className: 'text-xs text-gray-500 mb-3', textContent: 'Adhésions, messages et contenus dans un seul fichier (les photos restent dans Supabase). Il contient des données personnelles : garde-le en lieu sûr.' }), b));
   });
 })();

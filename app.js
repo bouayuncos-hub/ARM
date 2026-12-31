@@ -102,15 +102,6 @@ function chargerContenuDynamique() {
       document.getElementById('siegeContact').textContent = d.siege;
       document.getElementById('siegeFooter').textContent = d.siege;
     }
-    if (d.iban) document.getElementById('ibanVirement').textContent = d.iban;
-    if (d.orangeMoney) document.getElementById('numOrange').textContent = d.orangeMoney;
-    if (d.moovMoney) document.getElementById('numMoov').textContent = d.moovMoney;
-    if (d.wave) document.getElementById('numWave').textContent = d.wave;
-
-    const lien = safeUrl(d.lienPaiementCarte);
-    document.getElementById('carteActive').classList.toggle('hidden', !lien);
-    document.getElementById('carteInactive').classList.toggle('hidden', !!lien);
-    if (lien) document.getElementById('lienPaiementCarte').setAttribute('href', d.lienPaiementCarte.trim());
   }, err => console.warn('info :', err.message));
 
   // Statistiques publiques en temps réel
@@ -119,75 +110,6 @@ function chargerContenuDynamique() {
     document.getElementById('statPubAdh').textContent = (c.adhesions || 0).toLocaleString('fr-FR');
   }, () => { document.getElementById('statPubAdh').textContent = '—'; });
 }
-
-/* ===================== DONS ===================== */
-let montantChoisi = 10;
-let moyenDon = 'carte';
-let refDon = genererReference();
-
-function genererReference() {
-  return 'DON-ARM-' + Date.now().toString(36).toUpperCase().slice(-6);
-}
-function majAffichageDon() {
-  document.querySelectorAll('.montantAffiche').forEach(el => el.textContent = montantChoisi + ' €');
-  document.querySelectorAll('.refDon').forEach(el => el.textContent = refDon);
-}
-
-document.querySelectorAll('.montant-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.montant-btn').forEach(b => b.classList.remove('actif'));
-    btn.classList.add('actif');
-    montantChoisi = parseInt(btn.dataset.m, 10);
-    document.getElementById('montantLibre').value = '';
-    majAffichageDon();
-  };
-});
-document.getElementById('montantLibre').addEventListener('input', (e) => {
-  const v = Math.round(parseFloat(e.target.value));
-  if (v > 0 && v <= 100000) {
-    montantChoisi = v;
-    document.querySelectorAll('.montant-btn').forEach(b => b.classList.remove('actif'));
-    majAffichageDon();
-  }
-});
-
-document.querySelectorAll('.tab-don').forEach(t => {
-  t.onclick = () => {
-    moyenDon = t.dataset.tab;
-    document.querySelectorAll('.tab-don').forEach(x => x.classList.toggle('actif', x === t));
-    document.getElementById('panneauCarte').classList.toggle('hidden', moyenDon !== 'carte');
-    document.getElementById('panneauMobile').classList.toggle('hidden', moyenDon !== 'mobile');
-    document.getElementById('panneauVirement').classList.toggle('hidden', moyenDon !== 'virement');
-    document.getElementById('formDeclarationDon').classList.toggle('hidden', moyenDon === 'carte');
-    document.getElementById('donConfirm').classList.add('hidden');
-  };
-});
-
-document.getElementById('formDeclarationDon').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const bouton = e.target.querySelector('button');
-  bouton.disabled = true;
-  const don = {
-    montant: montantChoisi,
-    methode: moyenDon === 'mobile' ? 'mobile_money' : 'virement_bms',
-    nom: document.getElementById('donNom').value.trim(),
-    contact: document.getElementById('donContact').value.trim(),
-    reference: refDon          // statut et date sont posés par la base
-  };
-  try {
-    await db.collection('dons').add(don);
-    const box = document.getElementById('donConfirm');
-    box.classList.remove('hidden');
-    box.innerHTML = `✅ Merci <b>${esc(don.nom)}</b> ! Votre don de <b>${don.montant} €</b> est enregistré sous la référence <b>${esc(don.reference)}</b>. Il sera confirmé par la trésorerie dès réception des fonds.`;
-    e.target.reset();
-    refDon = genererReference();
-    majAffichageDon();
-  } catch (err) {
-    console.error(err);
-    toast("L'enregistrement a échoué. Vérifiez votre connexion et réessayez.", 'erreur');
-  }
-  bouton.disabled = false;
-});
 
 /* ===================== ADHÉSION EN 3 ÉTAPES ===================== */
 let etapeAdhesion = 1;
@@ -445,7 +367,6 @@ if ('serviceWorker' in navigator) {
 renderProgramme();
 renderBureau();
 renderRegions();
-majAffichageDon();
 chargerContenuDynamique();
 chargerActualites();
 ouvrirActuPartagee();

@@ -76,8 +76,6 @@
   .hero{background:radial-gradient(1100px 500px at 15% -10%,rgba(244,180,0,.20),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(193,39,45,.18),transparent 60%),linear-gradient(140deg,#071510 0%,#0d3a22 55%,#0f7a3d 100%);}
   .hero-logo{animation:flotte 6s ease-in-out infinite;}
   @keyframes flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  .montant-btn.actif{background:var(--vert);color:#fff;border-color:var(--vert);}
-  .tab-don.actif{background:var(--vert);color:#fff;}
   .etape-dot{width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:var(--surface-2);color:var(--muted);border:1px solid var(--bord);}
   .etape-dot.actif{background:var(--vert);color:#fff;border-color:var(--vert);}
   .etape-dot.fait{background:var(--or);color:#2b1f00;border-color:var(--or);}
@@ -109,10 +107,8 @@
     <nav class="hidden xl:flex gap-5 text-sm">
       <a href="#programme" class="nav-link">Programme</a>
       <a href="#bureau" class="nav-link">Bureau</a>
-      <a href="#dons" class="nav-link">Dons</a>
       <a href="#adhesion" class="nav-link">Adhésion</a>
       <a href="#actualites" class="nav-link">Actualités</a>
-      <a href="#armtv" class="nav-link">ARM TV</a>
       <a href="#videos" class="nav-link">Vidéos</a>
       <a href="#chat" class="nav-link">Chat</a>
       <a href="#contact" class="nav-link">Contact</a>
@@ -125,8 +121,8 @@
   </div>
   <div id="mobileMenu" class="hidden xl:hidden px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm font-semibold">
     <a href="#programme" class="chip text-center">Programme</a><a href="#bureau" class="chip text-center">Bureau</a>
-    <a href="#dons" class="chip text-center">Dons</a><a href="#adhesion" class="chip text-center">Adhésion</a>
-    <a href="#actualites" class="chip text-center">Actualités</a><a href="#armtv" class="chip text-center">ARM TV</a><a href="#videos" class="chip text-center">Vidéos</a>
+    <a href="#adhesion" class="chip text-center">Adhésion</a>
+    <a href="#actualites" class="chip text-center">Actualités</a><a href="#videos" class="chip text-center">Vidéos</a>
     <a href="#chat" class="chip text-center">Chat</a><a href="#contact" class="chip text-center">Contact</a>
   </div>
 </header>
@@ -141,7 +137,6 @@
       <p id="heroIntro" class="text-white/80 max-w-xl mx-auto md:mx-0 mb-8">Pour un Mali uni, fraternel et prospère. Rejoignez-nous où que vous soyez, au pays comme dans la diaspora.</p>
       <div class="flex flex-wrap justify-center md:justify-start gap-3">
         <a href="#adhesion" class="btn btn-or">Adhérer au parti</a>
-        <a href="#dons" class="btn border-2 border-white/80 text-white hover:bg-white hover:text-[#0d3a22]">Faire un don</a>
       </div>
     </div>
     <img class="arm-logo hero-logo w-44 h-44 md:w-72 md:h-72 mx-auto rounded-[28px] object-cover ring-4 ring-[#f4c542]/70 shadow-2xl" alt="Logo A.R.M">
@@ -180,80 +175,6 @@
       <input id="rechercheBureau" type="search" placeholder="Rechercher un membre, un rôle, une ville…" class="field max-w-xs">
     </div>
     <div id="bureauGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-  </div>
-</section>
-
-<!-- ===== DONS ===== -->
-<section id="dons" class="py-20 px-4 max-w-4xl mx-auto">
-  <p class="eyebrow mb-2">Soutenir le mouvement</p>
-  <h2 class="section-title mb-8">Faire un don à l'A.R.M</h2>
-  <div class="card p-5 md:p-8">
-    <p id="donsIntro" class="muted mb-6">Votre don, quel que soit son montant, renforce notre action pour un Mali uni, fraternel et prospère.</p>
-
-    <p class="text-sm font-semibold mb-3">1. Choisissez un montant</p>
-    <div class="grid grid-cols-3 md:grid-cols-5 gap-3 mb-4">
-      <button type="button" class="montant-btn card py-3 font-bold" data-m="5">5 €</button>
-      <button type="button" class="montant-btn card py-3 font-bold actif" data-m="10">10 €</button>
-      <button type="button" class="montant-btn card py-3 font-bold" data-m="20">20 €</button>
-      <button type="button" class="montant-btn card py-3 font-bold" data-m="50">50 €</button>
-      <button type="button" class="montant-btn card py-3 font-bold" data-m="100">100 €</button>
-    </div>
-    <div class="flex items-center gap-3 mb-8">
-      <label for="montantLibre" class="text-sm muted">Ou montant libre :</label>
-      <input type="number" id="montantLibre" min="1" max="100000" step="1" class="field !w-32" placeholder="€">
-    </div>
-
-    <p class="text-sm font-semibold mb-3">2. Choisissez votre moyen de paiement</p>
-    <div class="grid grid-cols-3 gap-2 mb-6">
-      <button type="button" data-tab="carte" class="tab-don btn btn-ghost !px-2 text-sm actif">💳 Carte</button>
-      <button type="button" data-tab="mobile" class="tab-don btn btn-ghost !px-2 text-sm">📱 Mobile Money</button>
-      <button type="button" data-tab="virement" class="tab-don btn btn-ghost !px-2 text-sm">🏦 Virement BMS</button>
-    </div>
-
-    <!-- Carte : lien de paiement sécurisé externe (Stripe, PayPal…), configurable par l'admin -->
-    <div id="panneauCarte" class="panneau-don space-y-3">
-      <div id="carteActive" class="hidden">
-        <p class="text-sm muted mb-3">Le paiement par carte VISA / Mastercard se fait sur la page sécurisée de notre prestataire de paiement. Aucune donnée bancaire ne transite par ce site.</p>
-        <a id="lienPaiementCarte" href="#" target="_blank" rel="noopener" class="btn btn-primary w-full">🔒 Payer <span class="montantAffiche">10 €</span> par carte</a>
-      </div>
-      <div id="carteInactive" class="surface-2 rounded-xl p-4 text-sm">
-        Le paiement par carte en ligne sera bientôt disponible. En attendant, vous pouvez donner par <b>Mobile Money</b> ou par <b>virement BMS</b>.
-      </div>
-    </div>
-
-    <!-- Mobile Money -->
-    <div id="panneauMobile" class="panneau-don hidden space-y-2">
-      <div class="surface-2 rounded-xl p-4 text-sm space-y-2">
-        <p>Envoyez <b class="montantAffiche">10 €</b> (ou l'équivalent en FCFA) au numéro du parti :</p>
-        <p>🟠 <b>Orange Money :</b> <span id="numOrange">à renseigner par l'administrateur</span></p>
-        <p>🔵 <b>Moov Money :</b> <span id="numMoov">à renseigner par l'administrateur</span></p>
-        <p>🟦 <b>Wave :</b> <span id="numWave">à renseigner par l'administrateur</span></p>
-        <p>Indiquez la référence <b class="refDon"></b> dans le motif si possible.</p>
-      </div>
-    </div>
-
-    <!-- Virement -->
-    <div id="panneauVirement" class="panneau-don hidden">
-      <div class="surface-2 rounded-xl p-4 text-sm space-y-1">
-        <p><b>Banque :</b> BMS SA (Banque Malienne de Solidarité)</p>
-        <p><b>Titulaire :</b> Alliance pour le Rassemblement Malien</p>
-        <p><b>Compte épargne BMS — Mali</b></p>
-        <p><b>IBAN / N° de compte :</b> <span id="ibanVirement">à renseigner par l'administrateur</span></p>
-        <p><b>Montant :</b> <span class="montantAffiche">10 €</span></p>
-        <p><b>Référence à indiquer :</b> <span class="refDon"></span></p>
-      </div>
-    </div>
-
-    <!-- Déclaration du don (Mobile Money / virement) -->
-    <form id="formDeclarationDon" class="hidden mt-6 space-y-3">
-      <p class="text-sm font-semibold">3. Déclarez votre don pour recevoir votre reçu</p>
-      <div class="grid sm:grid-cols-2 gap-3">
-        <input id="donNom" required maxlength="80" placeholder="Nom complet" class="field">
-        <input id="donContact" maxlength="80" placeholder="Téléphone ou email (pour le reçu)" class="field">
-      </div>
-      <button class="btn btn-primary w-full">J'ai effectué mon don de <span class="montantAffiche">10 €</span></button>
-    </form>
-    <div id="donConfirm" class="hidden mt-4 rounded-xl p-4 text-sm border" style="background:color-mix(in srgb,var(--vert) 10%,transparent);border-color:color-mix(in srgb,var(--vert) 35%,transparent);"></div>
   </div>
 </section>
 
@@ -312,44 +233,6 @@
   </div>
   <div id="actualitesGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   <div id="sentinelActu" class="text-center text-sm muted py-6">Chargement…</div>
-</section>
-
-<!-- ===== ARM TV ===== -->
-<section id="armtv" class="py-20 px-4 text-white" style="background:#071510;">
-  <div class="max-w-6xl mx-auto">
-    <div class="flex items-center gap-3 mb-2">
-      <h2 class="section-title">ARM TV</h2>
-      <span id="armtvDirectBadge" class="hidden bg-red-600 text-xs font-bold px-3 py-1 rounded-full animate-pulse">🔴 EN DIRECT</span>
-    </div>
-    <p class="text-white/70 text-sm mb-8">Actualités du Mali, culture, économie, sport et activités de l'A.R.M — diffusion continue.</p>
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 min-w-0">
-        <div class="relative">
-          <div id="armtvStage" class="lecteur"></div>
-          <div id="armtvVide" class="absolute inset-0 hidden flex-col items-center justify-center text-center rounded-2xl bg-black/80 p-6">
-            <img class="arm-logo w-20 h-20 rounded-xl mb-3 object-cover" alt="">
-            <p class="font-semibold">Les programmes d'ARM TV arrivent bientôt.</p>
-          </div>
-        </div>
-        <div class="flex items-start gap-3 mt-3">
-          <div class="min-w-0 flex-1">
-            <div id="armtvBadge" class="mb-1"></div>
-            <p class="font-bold leading-snug" id="armtvTitreActuel"></p>
-            <p class="text-xs text-white/60" id="armtvThemeActuel"></p>
-          </div>
-          <div id="armtvCommandes" class="flex gap-2 shrink-0">
-            <button type="button" id="armtvPrec" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20" aria-label="Vidéo précédente" title="Précédente">⏮</button>
-            <button type="button" id="armtvSuiv" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20" aria-label="Vidéo suivante" title="Suivante">⏭</button>
-          </div>
-        </div>
-        <a id="armtvLienOrigine" href="#" target="_blank" rel="noopener" class="hidden inline-block mt-2 text-xs text-white/60 hover:text-white"></a>
-      </div>
-      <div class="min-w-0">
-        <div id="armtvThemes" class="flex gap-2 overflow-x-auto pb-2 mb-3"></div>
-        <div id="armtvPlaylistGrid" class="grid grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1"></div>
-      </div>
-    </div>
-  </div>
 </section>
 
 <!-- ===== VIDÉOTHÈQUE ===== -->
@@ -441,7 +324,7 @@
 <script src="video-embed.js"></script>
 <script src="infinite-scroll.js"></script>
 <script src="app.js"></script>
-<script src="armtv.js"></script>
+<script src="videos.js"></script>
 <script src="modernes.js"></script>
 </body>
 </html>

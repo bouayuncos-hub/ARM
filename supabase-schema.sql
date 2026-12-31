@@ -35,17 +35,6 @@ create table public.adhesions (
   statut text not null default 'en attente' check (statut in ('en attente','validé','refusé')),
   created_at timestamptz not null default now()
 );
-create table public.dons (
-  id uuid primary key default gen_random_uuid(),
-  montant numeric(10,2) not null check (montant > 0 and montant <= 100000),
-  methode text not null check (methode in ('carte','mobile_money','virement_bms')),
-  nom text not null default '' check (char_length(nom) <= 80),
-  contact text not null default '' check (char_length(contact) <= 80),
-  reference text not null default '' check (char_length(reference) <= 40),
-  statut text not null default 'en attente' check (statut in ('en attente','confirmé')),
-  confirme_le timestamptz,
-  created_at timestamptz not null default now()
-);
 create table public.messages (
   id uuid primary key default gen_random_uuid(),
   nom text not null check (char_length(btrim(nom)) between 1 and 80),
@@ -85,12 +74,11 @@ create table public.armtv_videos (
   created_at timestamptz not null default now()
 );
 create table public.contenu      (id text primary key, donnees jsonb not null default '{}');
-create table public.armtv_config (id text primary key, donnees jsonb not null default '{}');
 
 -- ---------- Statistiques : calculées par la base, jamais par le visiteur ----------
 create table public.compteurs (
   id text primary key, adhesions integer not null default 0,
-  dons_total numeric not null default 0, messages integer not null default 0
+  messages integer not null default 0
 );
 insert into public.compteurs (id) values ('global');
 
@@ -99,22 +87,17 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if tg_table_name = 'adhesions' then
     update public.compteurs set adhesions = (select count(*) from public.adhesions) where id = 'global';
-  elsif tg_table_name = 'messages' then
-    update public.compteurs set messages = (select count(*) from public.messages) where id = 'global';
   else
-    update public.compteurs set dons_total =
-      (select coalesce(sum(montant), 0) from public.dons where statut = 'confirmé') where id = 'global';
+    update public.compteurs set messages = (select count(*) from public.messages) where id = 'global';
   end if;
   return null;
 end $$;
 revoke all on function private.maj_compteurs() from public, anon, authenticated;
 create trigger compteur_adhesions after insert or delete on public.adhesions for each statement execute function private.maj_compteurs();
 create trigger compteur_messages  after insert or delete on public.messages  for each statement execute function private.maj_compteurs();
-create trigger compteur_dons after insert or update or delete on public.dons for each statement execute function private.maj_compteurs();
 
 -- ---------- Index ----------
 create index on public.adhesions (created_at desc, id desc);
-create index on public.dons (created_at desc, id desc);
 create index on public.messages (created_at desc, id desc);
 create index on public.chat (created_at desc, id desc);
 create index on public.actualites (created_at desc, id desc);
@@ -126,21 +109,21 @@ revoke all on all tables in schema public from anon, authenticated;
 do $$
 declare t text;
 begin
-  foreach t in array array['adhesions','dons','messages','chat','actualites','medias','armtv_videos','contenu','armtv_config','compteurs'] loop
+  foreach t in array array['adhesions','messages','chat','actualites','medias','armtv_videos','contenu','compteurs'] loop
     execute format('alter table public.%I enable row level security', t);
   end loop;
-  foreach t in array array['adhesions','dons','messages','chat','actualites','medias','armtv_videos','contenu','armtv_config'] loop
+  foreach t in array array['adhesions','messages','chat','actualites','medias','armtv_videos','contenu'] loop
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('create policy admin_insert on public.%I for insert to authenticated with check ((select private.est_admin()))', t);
     execute format('create policy admin_update on public.%I for update to authenticated using ((select private.est_admin())) with check ((select private.est_admin()))', t);
     execute format('create policy admin_delete on public.%I for delete to authenticated using ((select private.est_admin()))', t);
   end loop;
   -- Données personnelles : lisibles par l'administrateur seulement
-  foreach t in array array['adhesions','dons','messages'] loop
+  foreach t in array array['adhesions','messages'] loop
     execute format('create policy admin_lecture on public.%I for select to authenticated using ((select private.est_admin()))', t);
   end loop;
   -- Contenu public
-  foreach t in array array['chat','actualites','contenu','armtv_config','compteurs'] loop
+  foreach t in array array['chat','actualites','contenu','compteurs'] loop
     execute format('grant select on public.%I to anon, authenticated', t);
     execute format('create policy lecture_publique on public.%I for select to anon, authenticated using (true)', t);
   end loop;
@@ -153,17 +136,15 @@ create policy lecture_admin on public.armtv_videos for select to authenticated
 
 -- Un visiteur ne peut remplir QUE ces colonnes (ni statut, ni date)
 grant insert (nom, prenom, tel, email, profession, pays, region, cercle, quartier, message) on public.adhesions to anon;
-grant insert (montant, methode, nom, contact, reference) on public.dons to anon;
 grant insert (nom, email, sujet, message) on public.messages to anon;
 grant insert (nom, message) on public.chat to anon;
 create policy envoi_public on public.adhesions for insert to anon with check (statut = 'en attente');
-create policy envoi_public on public.dons      for insert to anon with check (statut = 'en attente');
 create policy envoi_public on public.messages  for insert to anon with check (lu = false);
 create policy envoi_public on public.chat      for insert to anon with check (true);
 
 -- ---------- Temps réel ----------
 alter publication supabase_realtime add table
-  public.chat, public.actualites, public.messages, public.contenu, public.armtv_config, public.compteurs;
+  public.chat, public.actualites, public.messages, public.contenu, public.compteurs;
 
 -- ---------- Photos ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

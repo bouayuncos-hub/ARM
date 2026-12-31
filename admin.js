@@ -77,11 +77,10 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 function demarrerTout() {
   demarrerCompteurs();
   demarrerAdhesions();
-  demarrerDons();
   demarrerActualites();
   demarrerMessages();
   demarrerChat();
-  demarrerArmtv();
+  demarrerVideos();
   demarrerContenu();
 }
 
@@ -120,7 +119,6 @@ $('formMdp').addEventListener('submit', async (e) => {
 /* ===================== EXPORT CSV ===================== */
 const EXPORTS = {
   adhesions: ['nom', 'prenom', 'tel', 'email', 'profession', 'pays', 'region', 'cercle', 'quartier', 'message', 'statut', 'createdAt'],
-  dons: ['montant', 'methode', 'nom', 'contact', 'reference', 'statut', 'createdAt'],
   messages: ['nom', 'email', 'sujet', 'message', 'lu', 'createdAt']
 };
 function celluleCsv(v) {
@@ -149,7 +147,6 @@ function demarrerCompteurs() {
   const off = db.collection('compteurs').doc('global').onSnapshot(doc => {
     const c = doc.data() || {};
     $('statAdh').textContent = (c.adhesions || 0).toLocaleString('fr-FR');
-    $('statDons').textContent = (c.donsTotal || 0).toLocaleString('fr-FR') + ' €';
     $('statMsg').textContent = (c.messages || 0).toLocaleString('fr-FR');
     dessinerGraphique(c);
   }, err => console.warn(err.message));
@@ -160,12 +157,12 @@ let chartInst = null;
 function dessinerGraphique(c) {
   const ctx = $('chartAdh');
   if (!ctx || typeof Chart === 'undefined') return;
-  const data = [c.adhesions || 0, c.donsTotal || 0, c.messages || 0];
+  const data = [c.adhesions || 0, c.messages || 0];
   if (chartInst) { chartInst.data.datasets[0].data = data; chartInst.update(); return; }
   chartInst = new Chart(ctx, {
     type: 'bar',
-    data: { labels: ['Adhésions', 'Dons confirmés (€)', 'Messages'],
-            datasets: [{ data, backgroundColor: ['#0f7a3d', '#e9a800', '#c1272d'], borderRadius: 6 }] },
+    data: { labels: ['Adhésions', 'Messages'],
+            datasets: [{ data, backgroundColor: ['#0f7a3d', '#e9a800'], borderRadius: 6 }] },
     options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
   });
 }
@@ -213,61 +210,6 @@ $('tblAdhesions').addEventListener('click', async (e) => {
   } else {
     const statut = b.dataset.act === 'valider' ? 'validé' : 'refusé';
     if (await action(ref.update({ statut }), 'Adhésion ' + statut + 'e')) b.closest('tr').children[5].innerHTML = pill(statut);
-  }
-});
-
-/* ===================== DONS =====================
-   Le total "Dons confirmés" n'augmente que lorsque l'admin confirme un don
-   (argent réellement reçu), et diminue si la confirmation est annulée ou
-   si un don confirmé est supprimé. */
-const donsCache = {};
-let listeDons;
-function ligneDon(id, d) {
-  const methodes = { carte: '💳 Carte', mobile_money: '📱 Mobile Money', virement_bms: '🏦 Virement BMS' };
-  const confirme = d.statut === 'confirmé';
-  return `
-    <tr data-id="${id}">
-      <td><b>${esc(d.montant)} €</b></td>
-      <td>${methodes[d.methode] || esc(d.methode)}</td>
-      <td>${esc(d.nom)}${d.contact ? '<br><span class="text-gray-400">' + esc(d.contact) + '</span>' : ''}</td>
-      <td class="text-gray-500">${esc(d.reference)}</td>
-      <td class="whitespace-nowrap text-gray-500">${esc(formatDate(d.createdAt))}</td>
-      <td>${pill(d.statut)}</td>
-      <td class="whitespace-nowrap">
-        ${confirme
-          ? '<button class="text-yellow-700 font-bold mr-2" data-act="annuler">↺ Annuler</button>'
-          : '<button class="text-green-700 font-bold mr-2" data-act="confirmer">✔ Confirmer</button>'}
-        <button class="text-gray-500 font-bold" data-act="supprimer" title="Supprimer">🗑</button>
-      </td>
-    </tr>`;
-}
-function demarrerDons() {
-  const tbody = $('tblDons');
-  listeDons = creerDefilementInfini({
-    collection: db.collection('dons'), orderBy: ['createdAt', 'desc'], pageSize: 25,
-    sentinel: $('sentinelDons'),
-    onPage: (docs, premiere) => {
-      if (premiere) tbody.innerHTML = '';
-      docs.forEach(doc => { donsCache[doc.id] = doc.data(); tbody.insertAdjacentHTML('beforeend', ligneDon(doc.id, doc.data())); });
-    }
-  });
-  listeDons.demarrer();
-  listesActives.push(listeDons);
-}
-$('tblDons').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
-  const tr = b.closest('tr');
-  const id = tr.dataset.id;
-  const d = donsCache[id]; if (!d) return;
-  const ref = db.collection('dons').doc(id);
-
-  if (b.dataset.act === 'confirmer') {
-    if (await action(ref.update({ statut: 'confirmé', confirmeLe: new Date().toISOString() }), 'Don confirmé')) { d.statut = 'confirmé'; tr.outerHTML = ligneDon(id, d); }
-  } else if (b.dataset.act === 'annuler') {
-    if (await action(ref.update({ statut: 'en attente', confirmeLe: null }), 'Confirmation annulée')) { d.statut = 'en attente'; tr.outerHTML = ligneDon(id, d); }
-  } else if (b.dataset.act === 'supprimer') {
-    if (!confirm('Supprimer définitivement ce don ?')) return;
-    if (await action(ref.delete(), 'Don supprimé')) { delete donsCache[id]; tr.remove(); }
   }
 });
 
@@ -404,15 +346,15 @@ $('tblChat').addEventListener('click', async (e) => {
   if (await action(db.collection('chat').doc(tr.dataset.id).delete(), 'Message du chat supprimé')) tr.remove();
 });
 
-/* ===================== VIDÉOS & ARM TV =====================
+/* ===================== VIDÉOS =====================
    L'admin colle un lien (YouTube, Facebook, Instagram, TikTok, X ou fichier).
    La plateforme est reconnue, un aperçu s'affiche, puis la vidéo est publiée
-   dans la Vidéothèque du site et/ou sur ARM TV (cases à cocher).
+   dans la Vidéothèque du site.
    statut : 'approuvé' = publiée · 'en attente' = brouillon · 'refusé' = retirée */
 const tvCache = {};
 let listeTv;
 let tvFiltre = 'toutes';
-$('tvTheme').innerHTML = THEMES_ARMTV.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+$('tvTheme').innerHTML = THEMES_VIDEOS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
 
 const STATUT_TV = {
   'approuvé':   ['Publiée', 'bg-green-100 text-green-700'],
@@ -448,10 +390,8 @@ $('tvUrlVideo').addEventListener('input', () => { clearTimeout(tvMinuterie); tvM
 $('tvUrlVideo').addEventListener('paste', () => setTimeout(majDetection, 50));
 
 function resetFormTv() {
-  $('formArmtv').reset();
+  $('formVideos').reset();
   $('tvId').value = '';
-  $('tvOrdre').value = 0;
-  $('tvGalerie').checked = true; $('tvArmtv').checked = true;
   $('tvFormTitre').textContent = 'Publier une vidéo';
   $('tvBtnPublier').classList.remove('hidden'); $('tvBtnBrouillon').classList.remove('hidden');
   $('tvBtnModifier').classList.add('hidden'); $('tvBtnAnnuler').classList.add('hidden');
@@ -459,21 +399,17 @@ function resetFormTv() {
 }
 $('tvBtnAnnuler').onclick = resetFormTv;
 
-$('formArmtv').addEventListener('submit', async (e) => {
+$('formVideos').addEventListener('submit', async (e) => {
   e.preventDefault();
   const info = analyserVideo($('tvUrlVideo').value);
   if (info.erreur) { toast(info.erreur, 'erreur'); return; }
   const miniature = $('tvMiniature').value.trim();
   if (miniature && !/^https?:\/\//i.test(miniature)) { toast('La miniature doit être un lien https://', 'erreur'); return; }
-  const galerie = $('tvGalerie').checked, armtv = $('tvArmtv').checked;
-  if (!galerie && !armtv) { toast('Coche au moins une destination : Vidéothèque ou ARM TV.', 'erreur'); return; }
 
   const data = {
     titre: $('tvTitre').value.trim(), theme: $('tvTheme').value,
-    ordre: Math.max(0, parseInt($('tvOrdre').value, 10) || 0),
-    duree: Math.max(0, parseFloat($('tvDuree').value) || 0),
     urlVideo: info.url, plateforme: info.plateforme, miniature,
-    description: $('tvDescription').value.trim(), galerie, armtv
+    description: $('tvDescription').value.trim(), galerie: true, armtv: false
   };
   const id = $('tvId').value;
   const statut = e.submitter && e.submitter.dataset.statut;
@@ -487,20 +423,6 @@ $('formArmtv').addEventListener('submit', async (e) => {
   if (ok) { resetFormTv(); listeTv.rafraichir(); }
 });
 
-/* Direct : YouTube Live, Facebook Live ou flux .m3u8 */
-$('formDirect').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const activer = e.submitter && e.submitter.dataset.on === 'true';
-  const url = $('directUrl').value.trim();
-  if (activer) {
-    const info = analyserVideo(url);
-    if (info.erreur) { toast(info.erreur, 'erreur'); return; }
-  }
-  action(db.collection('armtv_config').doc('direct').set({
-    enDirect: activer, urlDirect: activer ? url : '', titreDirect: activer ? $('directTitre').value.trim() : ''
-  }, { merge: true }), activer ? '🔴 Direct lancé sur ARM TV' : 'Direct arrêté');
-});
-
 /* Filtres par plateforme dans la liste */
 $('tvFiltres').innerHTML = [['toutes', 'Toutes'], ...Object.entries(PLATEFORMES).map(([k, p]) => [k, p.nom])]
   .map(([k, n]) => `<button type="button" data-f="${k}" class="px-3 py-1 rounded-full font-bold ${k === 'toutes' ? 'bg-gray-800 text-white' : 'bg-gray-200'}">${esc(n)}</button>`).join('');
@@ -511,14 +433,13 @@ $('tvFiltres').addEventListener('click', (e) => {
   appliquerFiltreTv();
 });
 function appliquerFiltreTv() {
-  $('listeArmtv').querySelectorAll('[data-id]').forEach(c => c.classList.toggle('hidden', tvFiltre !== 'toutes' && c.dataset.pf !== tvFiltre));
+  $('listeVideos').querySelectorAll('[data-id]').forEach(c => c.classList.toggle('hidden', tvFiltre !== 'toutes' && c.dataset.pf !== tvFiltre));
 }
 
 function carteTvAdmin(id, v) {
   const info = analyserVideo(v.urlVideo);
   const pf = info.plateforme || 'fichier';
   const mini = miniatureVideo(v, info);
-  const dest = [v.galerie === true ? '🎬 Vidéothèque' : '', v.armtv !== false ? '📺 ARM TV' : ''].filter(Boolean).join(' · ');
   const lienOrig = safeUrl(v.urlVideo);
   return `
     <div class="card p-3 flex gap-3 items-start" data-id="${id}" data-pf="${pf}">
@@ -528,8 +449,7 @@ function carteTvAdmin(id, v) {
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2 mb-1">${badgePlateforme(pf)} <span class="statut-tv">${pillTv(v.statut)}</span></div>
         <p class="font-bold leading-snug">${esc(v.titre)}</p>
-        <p class="text-xs text-gray-500">${esc(v.theme)} · ordre ${esc(v.ordre ?? 0)}${v.duree ? ' · ' + esc(v.duree) + ' min' : ''}</p>
-        <p class="text-xs text-gray-500">${dest || '<span class="text-red-600">Aucune destination</span>'}</p>
+        <p class="text-xs text-gray-500">${esc(v.theme)}</p>
         ${info.erreur ? `<p class="text-xs text-red-600">⚠ ${esc(info.erreur)}</p>` : ''}
         ${lienOrig ? `<a href="${lienOrig}" target="_blank" rel="noopener" class="text-xs text-green-700 font-semibold">Ouvrir le lien d'origine ↗</a>` : ''}
       </div>
@@ -542,11 +462,11 @@ function carteTvAdmin(id, v) {
     </div>`;
 }
 
-function demarrerArmtv() {
-  const conteneur = $('listeArmtv');
+function demarrerVideos() {
+  const conteneur = $('listeVideos');
   listeTv = creerDefilementInfini({
     collection: db.collection('armtv_videos'), orderBy: ['createdAt', 'desc'], pageSize: 20,
-    sentinel: $('sentinelArmtv'), texteVide: 'Aucune vidéo pour le moment : colle un premier lien ci-dessus.',
+    sentinel: $('sentinelVideos'), texteVide: 'Aucune vidéo pour le moment : colle un premier lien ci-dessus.',
     onPage: (docs, premiere) => {
       if (premiere) conteneur.innerHTML = '';
       docs.forEach(doc => { tvCache[doc.id] = doc.data(); conteneur.insertAdjacentHTML('beforeend', carteTvAdmin(doc.id, doc.data())); });
@@ -557,7 +477,7 @@ function demarrerArmtv() {
   listesActives.push(listeTv);
 }
 
-$('listeArmtv').addEventListener('click', async (e) => {
+$('listeVideos').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const carte = b.closest('[data-id]');
   const id = carte.dataset.id;
@@ -569,15 +489,13 @@ $('listeArmtv').addEventListener('click', async (e) => {
     const v = tvCache[id]; if (!v) return;
     $('tvId').value = id;
     $('tvUrlVideo').value = v.urlVideo || ''; $('tvTitre').value = v.titre || '';
-    $('tvTheme').value = THEMES_ARMTV.includes(v.theme) ? v.theme : THEMES_ARMTV[0];
-    $('tvOrdre').value = v.ordre ?? 0; $('tvDuree').value = v.duree || '';
+    $('tvTheme').value = THEMES_VIDEOS.includes(v.theme) ? v.theme : THEMES_VIDEOS[0];
     $('tvMiniature').value = v.miniature || ''; $('tvDescription').value = v.description || '';
-    $('tvGalerie').checked = v.galerie === true; $('tvArmtv').checked = v.armtv !== false;
     $('tvFormTitre').textContent = 'Modifier la vidéo';
     $('tvBtnPublier').classList.add('hidden'); $('tvBtnBrouillon').classList.add('hidden');
     $('tvBtnModifier').classList.remove('hidden'); $('tvBtnAnnuler').classList.remove('hidden');
     tvDernierLien = ''; majDetection();
-    $('formArmtv').scrollIntoView({ behavior: 'smooth' });
+    $('formVideos').scrollIntoView({ behavior: 'smooth' });
   } else if (await action(ref.update({ statut: act }), act === 'approuvé' ? 'Vidéo publiée' : 'Vidéo retirée du site')) {
     tvCache[id].statut = act;
     carte.querySelector('.statut-tv').innerHTML = pillTv(act);
@@ -590,12 +508,8 @@ let programmeActuel = [];
 
 $('formInfo').addEventListener('submit', (e) => {
   e.preventDefault();
-  const lien = $('infoLienCarte').value.trim();
-  if (lien && !/^https:\/\//i.test(lien)) { toast('Le lien de paiement doit commencer par https://', 'erreur'); return; }
   action(db.collection('contenu').doc('info').set({
-    devise: $('infoDevise').value.trim(), siege: $('infoSiege').value.trim(), iban: $('infoIban').value.trim(),
-    orangeMoney: $('infoOrange').value.trim(), moovMoney: $('infoMoov').value.trim(), wave: $('infoWave').value.trim(),
-    lienPaiementCarte: lien
+    devise: $('infoDevise').value.trim(), siege: $('infoSiege').value.trim()
   }, { merge: true }), 'Infos enregistrées — visibles sur le site');
 });
 
@@ -681,11 +595,6 @@ function demarrerContenu() {
     const d = doc.data() || {};
     $('infoDevise').value = d.devise || PARTY_INFO.devise;
     $('infoSiege').value = d.siege || PARTY_INFO.siege;
-    $('infoIban').value = d.iban || '';
-    $('infoOrange').value = d.orangeMoney || '';
-    $('infoMoov').value = d.moovMoney || '';
-    $('infoWave').value = d.wave || '';
-    $('infoLienCarte').value = d.lienPaiementCarte || '';
   }, err => console.warn(err.message));
 
   const offBureau = db.collection('contenu').doc('bureau').onSnapshot(doc => {

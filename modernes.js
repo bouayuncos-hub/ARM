@@ -1,5 +1,5 @@
 /* =========================================================================
-   A.R.M — NOUVELLES FONCTIONS (chargé en dernier, après app.js et armtv.js)
+   A.R.M — NOUVELLES FONCTIONS (chargé en dernier, après app.js et videos.js)
    Chaque fonction est isolée : si l'une échoue, le reste du site continue.
    Aucune donnée supplémentaire n'est envoyée à la base.
    ========================================================================= */
@@ -150,7 +150,7 @@
     const lancer = () => { if (pret()) entete.click(); else ouvrir(); };
     const libelle = dansApp ? '📲 Installer sur un autre appareil' : '📲 Installer l\'application';
     const heros = bouton(libelle, lancer, 'btn arm-installer');
-    document.querySelector('#accueil a[href="#dons"]').after(heros);
+    document.querySelector('#accueil a[href="#adhesion"]').after(heros);
     const menu = bouton('📲 Installer', lancer, 'chip text-center'), pied = bouton(libelle, lancer);
     $('mobileMenu').prepend(menu);
     document.querySelector('.arm-pied').prepend(pied);
@@ -167,7 +167,7 @@
   essayer('barre du bas', () => {
     const barre = document.createElement('nav');
     barre.className = 'arm-barre'; barre.setAttribute('aria-label', 'Navigation rapide');
-    barre.innerHTML = [['accueil', '🏠', 'Accueil'], ['actualites', '📰', 'Actus'], ['adhesion', '🤝', 'Adhérer'], ['dons', '💚', 'Don'], ['armtv', '📺', 'ARM TV']]
+    barre.innerHTML = [['accueil', '🏠', 'Accueil'], ['actualites', '📰', 'Actus'], ['adhesion', '🤝', 'Adhérer'], ['videos', '🎬', 'Vidéos'], ['contact', '✉️', 'Contact']]
       .map(([id, ic, t]) => `<a href="#${id}"><span aria-hidden="true">${ic}</span><span>${t}</span>${id === 'actualites' ? '<i class="arm-point" hidden></i>' : ''}</a>`).join('');
     document.body.appendChild(barre);
     racine.classList.add('avec-barre');
@@ -219,43 +219,14 @@
     b.hidden = navigator.onLine !== false;
   });
 
-  /* ---------- Dons : équivalent en FCFA + boutons Copier ---------- */
-  essayer('FCFA', () => {
-    const p = document.createElement('p');
-    p.id = 'armFcfa'; p.className = 'text-sm font-semibold mb-6'; p.style.color = 'var(--vert)';
-    $('montantLibre').parentElement.after(p);
-    $('montantLibre').parentElement.classList.replace('mb-8', 'mb-3');
-    const source = document.querySelector('.montantAffiche');
-    const maj = () => {
-      const m = parseInt(source.textContent, 10) || 0;
-      p.textContent = m.toLocaleString('fr-FR') + ' € = environ ' + Math.round(m * 655.957).toLocaleString('fr-FR') + ' FCFA (hors frais d\'envoi)';
-    };
-    new MutationObserver(maj).observe(source, { childList: true, characterData: true, subtree: true });
-    maj();
-  });
-  essayer('copier', () => {
-    const ajouter = (el, message) => {
-      const b = bouton('📋 Copier', () => copier(el.textContent.trim(), message), 'arm-mini arm-copier');
-      const maj = () => { b.hidden = !el.textContent.trim() || /à renseigner/i.test(el.textContent); };
-      el.after(b);
-      new MutationObserver(maj).observe(el, { childList: true, characterData: true, subtree: true });
-      maj();
-    };
-    ajouter($('numOrange'), '✅ Numéro Orange Money copié');
-    ajouter($('numMoov'), '✅ Numéro Moov Money copié');
-    ajouter($('numWave'), '✅ Numéro Wave copié');
-    ajouter($('ibanVirement'), '✅ IBAN copié');
-    document.querySelectorAll('.refDon').forEach(el => ajouter(el, '✅ Référence copiée'));
-  });
-
   /* ---------- Formulaires : bon clavier Android + brouillon d'adhésion ---------- */
   essayer('clavier', () => {
     const regles = {
       aNom: { autocomplete: 'family-name', autocapitalize: 'words' }, aPrenom: { autocomplete: 'given-name', autocapitalize: 'words' },
       aTel: { autocomplete: 'tel', inputmode: 'tel' }, aEmail: { autocomplete: 'email', inputmode: 'email' },
-      aPays: { autocomplete: 'country-name' }, donNom: { autocomplete: 'name', autocapitalize: 'words' },
+      aPays: { autocomplete: 'country-name' }, 
       cNom: { autocomplete: 'name', autocapitalize: 'words' }, cEmail: { autocomplete: 'email', inputmode: 'email' },
-      montantLibre: { inputmode: 'numeric' }, chatMsg: { enterkeyhint: 'send', autocomplete: 'off' },
+      chatMsg: { enterkeyhint: 'send', autocomplete: 'off' },
       rechercheActu: { enterkeyhint: 'search' }, rechercheBureau: { enterkeyhint: 'search' }
     };
     Object.entries(regles).forEach(([id, r]) => Object.entries(r).forEach(([k, v]) => $(id).setAttribute(k, v)));
@@ -375,7 +346,7 @@
   });
   /* ---------- Réglages de l'administrateur : annonce, textes, réseaux, sections ---------- */
   essayer('réglages du site', () => {
-    const origine = { heroAccroche: $('heroAccroche').textContent, heroIntro: $('heroIntro').textContent, donsIntro: $('donsIntro').textContent };
+    const origine = { heroAccroche: $('heroAccroche').textContent, heroIntro: $('heroIntro').textContent };
     const annonce = document.createElement('div');
     annonce.id = 'armAnnonce'; annonce.hidden = true;
     document.querySelector('header').after(annonce);
@@ -387,7 +358,7 @@
     const sur = u => /^https:\/\//i.test(u || '');
     db.collection('contenu').doc('site').onSnapshot(doc => {
       const d = doc.data() || {};
-      Object.entries({ heroAccroche: d.accroche, heroIntro: d.intro, donsIntro: d.texteDons }).forEach(([id, v]) => { $(id).textContent = v || origine[id]; });
+      Object.entries({ heroAccroche: d.accroche, heroIntro: d.intro }).forEach(([id, v]) => { $(id).textContent = v || origine[id]; });
       annonce.replaceChildren(); annonce.hidden = !d.annonce;
       if (d.annonce) annonce.append('📢 ', sur(d.annonceLien) ? lien(d.annonceLien, d.annonce) : d.annonce);
       reseaux.replaceChildren(...Object.keys(NOMS).filter(k => sur(d[k])).map(k => { const a = lien(d[k], NOMS[k]); a.className = 'arm-mini'; return a; }));

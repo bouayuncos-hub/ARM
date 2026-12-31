@@ -14,7 +14,6 @@ html.texte-grand .field{font-size:17px;}
 .arm-bientot{display:inline-block;margin-bottom:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--or);color:#2b1f00;}
 .arm-pied{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 4px;}
 .arm-pied .arm-mini{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff;}
-.arm-copier{margin-left:6px;vertical-align:middle;}
 #armHorsLigne{position:fixed;left:0;right:0;top:0;z-index:70;padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top));text-align:center;font-size:13px;font-weight:700;background:#7a1d1d;color:#fff;}
 #armHorsLigne[hidden],.arm-fond[hidden]{display:none;}
 .arm-fond{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;}

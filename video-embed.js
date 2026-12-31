@@ -19,7 +19,7 @@ const PLATEFORMES = {
   instagram: { nom: 'Instagram',   icone: '◎', couleur: '#c13584' },
   tiktok:    { nom: 'TikTok',      icone: '♪', couleur: '#111111' },
   x:         { nom: 'X (Twitter)', icone: '𝕏', couleur: '#14171a' },
-  fichier:   { nom: 'ARM TV',      icone: '📺', couleur: '#0f7a3d' }
+  fichier:   { nom: 'Vidéo',      icone: '📺', couleur: '#0f7a3d' }
 };
 
 function _infoVideo(plateforme, url, extra) {

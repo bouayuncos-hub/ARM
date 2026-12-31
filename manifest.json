@@ -19,8 +19,7 @@
   ],
   "shortcuts": [
     { "name": "Adhérer au parti", "short_name": "Adhérer", "url": "./index.html#adhesion", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Faire un don", "short_name": "Don", "url": "./index.html#dons", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "Actualités", "url": "./index.html#actualites", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "ARM TV", "url": "./index.html#armtv", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "Vidéos", "url": "./index.html#videos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }
