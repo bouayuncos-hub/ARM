@@ -16,7 +16,7 @@
 | `manifest.json`, `sw.js` | Installation de l'application sur téléphone |
 | `modernes.js` + `modernes.css` | **Nouveau** — fonctions modernes et Android du site public |
 | `admin-plus.js` + `admin-plus.css` | **Nouveau** — compléments du tableau de bord |
-| `partage-qr.png`, `icon-android-192.png`, `icon-android-512.png` | **Nouveau** — QR code du site et icônes Android |
+| `partage-qr.png`, `icon-android-192.png`, `icon-android-512.png`, `icon-iphone-180.png` | **Nouveau** — QR code du site, icônes Android et iPhone |
 | `logo.png`, `icon-192.png`, `icon-512.png` | Logo et icônes |
 
 ⚠️ Ces fichiers **remplacent entièrement** la version en ligne : glisse-les tous en même temps, sans en oublier, en particulier `supabase-client.js`, `utils.js` et `video-embed.js`.
@@ -92,6 +92,8 @@ Dans la liste : **✔ Publier**, **⏸ Retirer** (la vidéo disparaît du site s
 
 ## 10. Nouveautés de la version 8
 **Site public** : barre de navigation en bas sur téléphone, touche Retour d'Android qui ferme les fenêtres, raccourcis par appui long sur l'icône, partage avec QR code et WhatsApp, lecture vocale des actualités, ajout à Google Agenda, compte à rebours des événements, montant en FCFA, boutons Copier, texte plus grand, bandeau hors connexion, brouillon d'adhésion.
+
+**Installation** : bouton « 📲 Installer l'application » sur tous les appareils (accueil, menu, pied de page). Installation directe quand le navigateur le permet, sinon guide pour Android, iPhone et ordinateur. Le bouton disparaît dans l'application installée.
 
 **Tableau de bord** : ajouter et modifier une adhésion ou un don, rechercher dans toutes les adhésions, répondre à un message, écrire dans le chat au nom de l'A.R.M, choisir une photo depuis un formulaire, annuler la modification d'une actualité, et télécharger une sauvegarde complète (Statistiques).
 Dans « Contenu du site » : annonce en haut du site, textes de l'accueil, réseaux sociaux, sections à afficher ou à masquer.

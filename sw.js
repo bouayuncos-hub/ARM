@@ -5,7 +5,7 @@
    - Ne touche JAMAIS aux requêtes Supabase (temps réel, connexion admin).
    - Changer CACHE à chaque mise en ligne force les téléphones à prendre
      la nouvelle version. */
-const CACHE = 'arm-cache-v8';
+const CACHE = 'arm-cache-v9';
 const ASSETS = ['./', 'index.html', 'app.js', 'armtv.js', 'data.js', 'utils.js', 'supabase-client.js', 'video-embed.js', 'infinite-scroll.js',
                 'modernes.js', 'modernes.css', 'partage-qr.png', 'manifest.json', 'logo.png', 'icon-192.png', 'icon-512.png'];
 const EXTERNES = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];

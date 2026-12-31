@@ -53,36 +53,43 @@
   essayer('retour Android', () => suivreFenetre($('videoModal'), () => $('videoModalFermer').click()));
 
   /* ---------- Partage du site : QR code, WhatsApp, partage du téléphone ---------- */
-  let ouvrirPartage = () => {};
-  essayer('partage', () => {
+  function creerFeuille(id, titre) {
     const fond = document.createElement('div');
-    fond.id = 'armPartage'; fond.hidden = true;
-    fond.setAttribute('role', 'dialog'); fond.setAttribute('aria-modal', 'true'); fond.setAttribute('aria-labelledby', 'armPartageTitre');
-    fond.innerHTML = '<div class="arm-feuille text-center"><h2 id="armPartageTitre" class="font-bold text-xl">Partager le site A.R.M</h2>'
-      + '<img src="partage-qr.png" loading="lazy" width="190" height="190" alt="QR code vers le site arm-boua.vercel.app">'
-      + '<p class="text-sm muted">Faites scanner ce code pour ouvrir le site.</p></div>';
+    fond.id = id; fond.className = 'arm-fond'; fond.hidden = true;
+    fond.setAttribute('role', 'dialog'); fond.setAttribute('aria-modal', 'true'); fond.setAttribute('aria-labelledby', id + 'Titre');
+    fond.innerHTML = `<div class="arm-feuille"><h2 id="${id}Titre" class="font-bold text-xl text-center">${titre}</h2></div>`;
     const feuille = fond.firstChild;
     let retourFocus = null;
     const fermer = () => { fond.hidden = true; if (retourFocus) retourFocus.focus({ preventScroll: true }); };
-    if (navigator.share) feuille.appendChild(bouton('📤 Partager avec mon téléphone', () => navigator.share({ title: 'A.R.M', text: TEXTE, url: ADRESSE }).catch(() => {}), 'btn btn-primary'));
-    const wa = document.createElement('a');
-    wa.className = 'btn btn-or'; wa.textContent = '💬 Envoyer sur WhatsApp'; wa.target = '_blank'; wa.rel = 'noopener';
-    wa.href = 'https://wa.me/?text=' + encodeURIComponent(TEXTE + ' : ' + ADRESSE);
-    feuille.append(wa, bouton('🔗 Copier le lien', () => copier(ADRESSE, '✅ Lien copié'), 'btn btn-ghost'));
     const x = bouton('Fermer', fermer, 'btn btn-ghost');
-    feuille.appendChild(x);
     fond.addEventListener('click', e => { if (e.target === fond) fermer(); });
     document.addEventListener('keydown', e => {
       if (fond.hidden) return;
       if (e.key === 'Escape') return fermer();
       if (e.key !== 'Tab') return;
-      const l = feuille.querySelectorAll('a,button'), a = document.activeElement;
+      const l = feuille.querySelectorAll('a,button,summary'), a = document.activeElement;
       if (e.shiftKey && a === l[0]) { e.preventDefault(); l[l.length - 1].focus(); }
       else if (!e.shiftKey && a === l[l.length - 1]) { e.preventDefault(); l[0].focus(); }
     });
     document.body.appendChild(fond);
     suivreFenetre(fond, fermer);
-    ouvrirPartage = () => { retourFocus = document.activeElement; fond.hidden = false; x.focus({ preventScroll: true }); };
+    return {
+      feuille, terminer: () => feuille.appendChild(x), fermer,
+      ouvrir: () => { retourFocus = document.activeElement; fond.hidden = false; feuille.scrollTop = 0; x.focus({ preventScroll: true }); }
+    };
+  }
+  let ouvrirPartage = () => {};
+  essayer('partage', () => {
+    const { feuille, ouvrir, terminer } = creerFeuille('armPartage', 'Partager le site A.R.M');
+    feuille.insertAdjacentHTML('beforeend', '<img src="partage-qr.png" loading="lazy" width="190" height="190" alt="QR code vers le site arm-boua.vercel.app">'
+      + '<p class="text-sm muted text-center">Faites scanner ce code pour ouvrir le site.</p>');
+    if (navigator.share) feuille.appendChild(bouton('📤 Partager avec mon téléphone', () => navigator.share({ title: 'A.R.M', text: TEXTE, url: ADRESSE }).catch(() => {}), 'btn btn-primary'));
+    const wa = document.createElement('a');
+    wa.className = 'btn btn-or'; wa.textContent = '💬 Envoyer sur WhatsApp'; wa.target = '_blank'; wa.rel = 'noopener';
+    wa.href = 'https://wa.me/?text=' + encodeURIComponent(TEXTE + ' : ' + ADRESSE);
+    feuille.append(wa, bouton('🔗 Copier le lien', () => copier(ADRESSE, '✅ Lien copié'), 'btn btn-ghost'));
+    terminer();
+    ouvrirPartage = ouvrir;
   });
 
   /* ---------- Outils : partage + texte plus grand (menu du téléphone et pied de page) ---------- */
@@ -101,6 +108,58 @@
     zone.className = 'arm-pied'; zone.append(...pied);
     $('siegeFooter').after(zone);
     appliquer(memo.lire('arm-texte') === 'grand');
+  });
+
+  /* ---------- Installer l'application : bouton visible sur tous les appareils ----------
+     Si le navigateur sait installer tout seul (Chrome, Edge, Samsung…), un clic suffit :
+     c'est app.js qui s'en charge. Sinon (iPhone, Firefox…), un guide adapté s'ouvre. */
+  essayer('installation', () => {
+    const enApp = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
+    if (enApp()) return;                                   // déjà ouvert depuis l'application
+    const ua = navigator.userAgent;
+    const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const android = /Android/.test(ua);
+    const integre = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Line\/|; wv\)/i.test(ua);
+    const mac = !iphone && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+
+    const { feuille, ouvrir, terminer, fermer } = creerFeuille('armInstaller', '📲 Installer l\'application A.R.M');
+    const GUIDES = [
+      ['android', '🤖 Téléphone ou tablette Android', [
+        'Ouvrez le site dans <b>Chrome</b>.', 'Touchez le menu <b>⋮</b> en haut à droite (<b>☰</b> en bas avec Samsung Internet).',
+        'Choisissez <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.', 'Confirmez avec <b>Installer</b> ou <b>Ajouter</b>.']],
+      ['iphone', '🍎 iPhone ou iPad', [
+        'Ouvrez le site dans <b>Safari</b>.', 'Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut). S\'il n\'est pas visible, touchez d\'abord <b>•••</b>.',
+        'Faites défiler et choisissez <b>Sur l\'écran d\'accueil</b>.', 'Touchez <b>Ajouter</b>.']],
+      ['ordinateur', '💻 Ordinateur', [
+        '<b>Chrome ou Edge :</b> cliquez sur l\'icône d\'installation à droite de la barre d\'adresse, puis sur <b>Installer</b>.',
+        '<b>Safari sur Mac :</b> menu <b>Fichier</b>, puis <b>Ajouter au Dock</b>.', '<b>Autre navigateur :</b> ouvrez le site dans Chrome ou Edge.']]
+    ];
+    const appareil = iphone ? 'iphone' : android ? 'android' : 'ordinateur';
+    if (integre) feuille.insertAdjacentHTML('beforeend', '<p class="arm-alerte">Vous êtes dans une autre application (Facebook, Instagram…). Ouvrez d\'abord le site dans <b>' + (iphone ? 'Safari' : 'Chrome') + '</b> : copiez le lien ci-dessous et collez-le dans ce navigateur.</p>');
+    GUIDES.sort((a, b) => (b[0] === appareil) - (a[0] === appareil)).forEach(([id, nom, etapes]) => feuille.insertAdjacentHTML('beforeend',
+      `<details class="arm-guide" data-guide="${id}"${id === appareil ? ' open' : ''}><summary>${nom}</summary><ol>${etapes.map(e => '<li>' + e + '</li>').join('')}</ol></details>`));
+    if (mac) feuille.querySelector('[data-guide="ordinateur"] ol').prepend(feuille.querySelector('[data-guide="ordinateur"] li:nth-child(2)'));
+    feuille.append(bouton('🔗 Copier le lien du site', () => copier(ADRESSE, '✅ Lien copié'), 'btn btn-or'));
+    terminer();
+
+    const entete = $('installBtn'), boutons = [entete];
+    const pret = () => typeof deferredPrompt !== 'undefined' && !!deferredPrompt;
+    // app.js traite déjà le clic quand l'installation directe est possible.
+    entete.addEventListener('click', () => { if (!pret()) ouvrir(); });
+    const lancer = () => { if (pret()) entete.click(); else ouvrir(); };
+    const heros = bouton('📲 Installer l\'application', lancer, 'btn arm-installer');
+    document.querySelector('#accueil a[href="#dons"]').after(heros);
+    const menu = bouton('📲 Installer', lancer, 'chip text-center'), pied = bouton('📲 Installer l\'application', lancer);
+    $('mobileMenu').prepend(menu);
+    document.querySelector('.arm-pied').prepend(pied);
+    boutons.push(heros, menu, pied);
+
+    let installee = memo.lire('arm-installee') === '1';
+    const maj = () => boutons.forEach(b => { if (b.classList.contains('hidden') !== installee) b.classList.toggle('hidden', installee); });
+    new MutationObserver(maj).observe(entete, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('beforeinstallprompt', () => { installee = false; memo.ecrire('arm-installee', '0'); maj(); });
+    addEventListener('appinstalled', () => { installee = true; memo.ecrire('arm-installee', '1'); maj(); fermer(); toast('✅ Application A.R.M installée'); });
+    maj();
   });
 
   /* ---------- Barre de navigation en bas (téléphones) ---------- */
