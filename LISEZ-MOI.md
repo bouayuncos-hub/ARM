@@ -93,7 +93,7 @@ Dans la liste : **✔ Publier**, **⏸ Retirer** (la vidéo disparaît du site s
 ## 10. Nouveautés de la version 8
 **Site public** : barre de navigation en bas sur téléphone, touche Retour d'Android qui ferme les fenêtres, raccourcis par appui long sur l'icône, partage avec QR code et WhatsApp, lecture vocale des actualités, ajout à Google Agenda, compte à rebours des événements, montant en FCFA, boutons Copier, texte plus grand, bandeau hors connexion, brouillon d'adhésion.
 
-**Installation** : bouton « 📲 Installer l'application » sur tous les appareils (accueil, menu, pied de page). Installation directe quand le navigateur le permet, sinon guide pour Android, iPhone et ordinateur. Le bouton disparaît dans l'application installée.
+**Installation** : bouton « 📲 Installer l'application » sur tous les appareils (accueil, menu, pied de page). Installation directe quand le navigateur le permet, sinon guide pour Android, iPhone et ordinateur. Dans l'application déjà installée, il propose l'installation sur un autre appareil (QR code).
 
 **Tableau de bord** : ajouter et modifier une adhésion ou un don, rechercher dans toutes les adhésions, répondre à un message, écrire dans le chat au nom de l'A.R.M, choisir une photo depuis un formulaire, annuler la modification d'une actualité, et télécharger une sauvegarde complète (Statistiques).
 Dans « Contenu du site » : annonce en haut du site, textes de l'accueil, réseaux sociaux, sections à afficher ou à masquer.

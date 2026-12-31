@@ -24,16 +24,14 @@ html.texte-grand .field{font-size:17px;}
 @media (min-width:640px){.arm-fond{align-items:center;padding:20px;}.arm-fond .arm-feuille{border-radius:22px;}}
 .arm-mini:focus-visible,.arm-barre a:focus-visible{outline:3px solid var(--or);outline-offset:2px;}
 
-.arm-installer{border:2px solid #f4c542;color:#f4c542;}
-.arm-installer:hover{background:#f4c542;color:#0d3a22;}
+.arm-installer{background:#fff;color:#0d3a22;}
+.arm-installer:hover{filter:brightness(.93);}
+#installBtn{white-space:nowrap;}
 .arm-alerte{margin:12px 0 0;padding:10px 12px;border-radius:12px;font-size:14px;background:color-mix(in srgb,var(--or) 22%,transparent);}
 .arm-guide{margin-top:12px;border:1px solid var(--bord);border-radius:14px;background:var(--surface-2);}
 .arm-guide summary{padding:13px 14px;font-weight:700;cursor:pointer;}
 .arm-guide ol{list-style:decimal;margin:0;padding:0 16px 14px 34px;font-size:15px;line-height:1.5;}
 .arm-guide li{margin-top:6px;}
-/* Petits écrans : le bouton de l'accueil et du menu remplace celui de l'en-tête */
-@media (max-width:639px){#installBtn{display:none;}}
-
 @media (max-width:767px){
   .arm-barre{position:fixed;left:0;right:0;bottom:0;z-index:39;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border-top:1px solid var(--bord);box-shadow:0 -4px 18px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom);transition:transform .2s;}
   .arm-barre a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;font-size:11.5px;font-weight:700;color:var(--muted);-webkit-tap-highlight-color:transparent;}

@@ -115,14 +115,15 @@
      c'est app.js qui s'en charge. Sinon (iPhone, Firefox…), un guide adapté s'ouvre. */
   essayer('installation', () => {
     const enApp = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
-    if (enApp()) return;                                   // déjà ouvert depuis l'application
+    const dansApp = enApp();                               // ouvert depuis l'application : on propose les autres appareils
     const ua = navigator.userAgent;
     const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     const android = /Android/.test(ua);
     const integre = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Line\/|; wv\)/i.test(ua);
     const mac = !iphone && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
 
-    const { feuille, ouvrir, terminer, fermer } = creerFeuille('armInstaller', '📲 Installer l\'application A.R.M');
+    const { feuille, ouvrir, terminer, fermer } = creerFeuille('armInstaller', dansApp ? '📲 Installer sur un autre appareil' : '📲 Installer l\'application A.R.M');
+    if (dansApp) feuille.insertAdjacentHTML('beforeend', '<p class="arm-alerte text-center">✅ L\'application est déjà installée ici.<br>Scannez ce code avec un autre téléphone :</p><img src="partage-qr.png" loading="lazy" width="190" height="190" alt="QR code vers le site arm-boua.vercel.app">');
     const GUIDES = [
       ['android', '🤖 Téléphone ou tablette Android', [
         'Ouvrez le site dans <b>Chrome</b>.', 'Touchez le menu <b>⋮</b> en haut à droite (<b>☰</b> en bas avec Samsung Internet).',
@@ -142,23 +143,22 @@
     feuille.append(bouton('🔗 Copier le lien du site', () => copier(ADRESSE, '✅ Lien copié'), 'btn btn-or'));
     terminer();
 
-    const entete = $('installBtn'), boutons = [entete];
+    const entete = $('installBtn');
     const pret = () => typeof deferredPrompt !== 'undefined' && !!deferredPrompt;
     // app.js traite déjà le clic quand l'installation directe est possible.
     entete.addEventListener('click', () => { if (!pret()) ouvrir(); });
     const lancer = () => { if (pret()) entete.click(); else ouvrir(); };
-    const heros = bouton('📲 Installer l\'application', lancer, 'btn arm-installer');
+    const libelle = dansApp ? '📲 Installer sur un autre appareil' : '📲 Installer l\'application';
+    const heros = bouton(libelle, lancer, 'btn arm-installer');
     document.querySelector('#accueil a[href="#dons"]').after(heros);
-    const menu = bouton('📲 Installer', lancer, 'chip text-center'), pied = bouton('📲 Installer l\'application', lancer);
+    const menu = bouton('📲 Installer', lancer, 'chip text-center'), pied = bouton(libelle, lancer);
     $('mobileMenu').prepend(menu);
     document.querySelector('.arm-pied').prepend(pied);
-    boutons.push(heros, menu, pied);
 
-    let installee = memo.lire('arm-installee') === '1';
-    const maj = () => boutons.forEach(b => { if (b.classList.contains('hidden') !== installee) b.classList.toggle('hidden', installee); });
+    // Toujours visible : app.js masque le bouton de l'en-tête après un clic, on le réaffiche.
+    const maj = () => { if (entete.classList.contains('hidden')) entete.classList.remove('hidden'); };
     new MutationObserver(maj).observe(entete, { attributes: true, attributeFilter: ['class'] });
-    addEventListener('beforeinstallprompt', () => { installee = false; memo.ecrire('arm-installee', '0'); maj(); });
-    addEventListener('appinstalled', () => { installee = true; memo.ecrire('arm-installee', '1'); maj(); fermer(); toast('✅ Application A.R.M installée'); });
+    addEventListener('appinstalled', () => { fermer(); toast('✅ Application A.R.M installée'); });
     maj();
   });
 
