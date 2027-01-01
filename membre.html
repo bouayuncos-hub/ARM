@@ -43,11 +43,13 @@
   <div id="vueCode">
     <h1>Espace membre</h1>
     <p>Téléchargez votre carte de membre et votre certificat d'adhésion en PDF.</p>
+    <div id="gardes" class="bloc" hidden></div>
     <form id="formCode" class="bloc">
       <label for="code">Votre code membre (16 caractères)</label>
       <input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX" required>
       <p class="gris">Il s'affiche après votre demande d'adhésion. Vous pouvez aussi ouvrir le lien envoyé par l'A.R.M.</p>
       <button class="btn">Ouvrir mon espace</button>
+      <p class="gris">Code perdu ? <a href="index.html#contact" style="color:var(--vert);font-weight:700">Écrivez à l'A.R.M</a> : votre lien personnel vous sera renvoyé.</p>
     </form>
   </div>
   <div id="vueResultat" aria-live="polite"></div>

@@ -47,3 +47,11 @@ function toast(message, type = 'ok') {
   zone.appendChild(el);
   setTimeout(() => el.remove(), 3500);
 }
+
+/* Espaces membre ouverts sur cet appareil (code + prénom), pour ne pas ressaisir le code */
+const EspacesMembre = {
+  lire() { try { const l = JSON.parse(localStorage.getItem('arm-espaces') || '[]'); return Array.isArray(l) ? l.filter(e => e && /^[0-9A-Z]{16}$/.test(e.code)) : []; } catch (e) { return []; } },
+  ecrire(l) { try { localStorage.setItem('arm-espaces', JSON.stringify(l.slice(0, 10))); return true; } catch (e) { return false; } },
+  garder(code, nom) { return this.ecrire([{ code, nom: String(nom || '').slice(0, 80) }, ...this.lire().filter(e => e.code !== code)]); },
+  oublier(code) { this.ecrire(this.lire().filter(e => e.code !== code)); }
+};

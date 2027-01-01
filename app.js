@@ -197,6 +197,10 @@ document.getElementById('formAdhesion').addEventListener('submit', async (e) => 
         <p class="my-2 text-lg font-bold" style="font-family:monospace;overflow-wrap:anywhere">${joli}</p>
         <p class="mb-3">Après la validation, il vous permettra de télécharger votre carte de membre et votre certificat.</p>
         <div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary !py-2">📋 Copier mon lien</button><a class="btn btn-ghost !py-2" href="membre.html#code=${code}">Ouvrir mon espace membre</a></div>`);
+      if (EspacesMembre.garder(code, data.prenom + ' ' + data.nom)) {
+        box.insertAdjacentHTML('beforeend', '<p class="mt-3 text-xs" data-garde>📱 Votre code est gardé sur cet appareil : ouvrez « Espace membre » pour le retrouver. <button type="button" class="underline font-semibold">Ne pas le garder ici</button></p>');
+        box.querySelector('[data-garde] button').onclick = () => { EspacesMembre.oublier(code); box.querySelector('[data-garde]').textContent = 'Code effacé de cet appareil. Notez-le bien.'; };
+      }
       box.querySelector('button').onclick = async () => {
         try { await navigator.clipboard.writeText(lien); toast('✅ Lien copié : gardez-le'); } catch (e) { prompt('Copiez ce lien :', lien); }
       };

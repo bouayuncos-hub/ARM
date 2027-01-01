@@ -266,3 +266,79 @@ create policy videos_admin_suppr   on storage.objects for delete to authenticate
 
 commit;
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+-- A.R.M — Registre des cartes et certificats
+-- Peut être relancé sans danger. N'efface aucune donnée.
+-- =====================================================================
+begin;
+
+create table if not exists public.registre_membres (
+  numero text primary key,
+  adhesion_id uuid,
+  prenom text not null, nom text not null,
+  region text, cercle text, pays text,
+  valide_le timestamptz not null,
+  code_verif text,
+  etat text not null default 'actif' check (etat in ('actif', 'suspendu', 'supprimé')),
+  carte_nb integer not null default 0, carte_le timestamptz,
+  certificat_nb integer not null default 0, certificat_le timestamptz,
+  maj_le timestamptz not null default now()
+);
+
+-- Administrateur seulement : lire, et effacer une archive
+alter table public.registre_membres enable row level security;
+revoke all on public.registre_membres from anon, authenticated;
+grant select, delete on public.registre_membres to authenticated;
+drop policy if exists admin_lecture on public.registre_membres;
+drop policy if exists admin_delete on public.registre_membres;
+create policy admin_lecture on public.registre_membres for select to authenticated using ((select private.est_admin()));
+create policy admin_delete on public.registre_membres for delete to authenticated using (etat = 'supprimé' and (select private.est_admin()));
+
+-- Chaque validation, correction, refus ou suppression est reportée toute seule
+create or replace function private.tenir_registre() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then
+    update public.registre_membres set etat = 'supprimé', maj_le = now() where numero = old.numero;
+    return null;
+  end if;
+  if new.numero is null then return null; end if;
+  insert into public.registre_membres (numero, adhesion_id, prenom, nom, region, cercle, pays, valide_le, code_verif, etat)
+  values (new.numero, new.id, new.prenom, new.nom, new.region, new.cercle, new.pays, coalesce(new.valide_le, now()), new.code_verif,
+          case when new.statut = 'validé' then 'actif' else 'suspendu' end)
+  on conflict (numero) do update set adhesion_id = excluded.adhesion_id, prenom = excluded.prenom, nom = excluded.nom,
+    region = excluded.region, cercle = excluded.cercle, pays = excluded.pays, code_verif = excluded.code_verif,
+    etat = excluded.etat, maj_le = now();
+  return null;
+end $$;
+revoke all on function private.tenir_registre() from public, anon, authenticated;
+drop trigger if exists registre_adhesion on public.adhesions;
+create trigger registre_adhesion after insert or update or delete on public.adhesions
+  for each row execute function private.tenir_registre();
+
+-- Membres déjà validés
+insert into public.registre_membres (numero, adhesion_id, prenom, nom, region, cercle, pays, valide_le, code_verif, etat)
+select numero, id, prenom, nom, region, cercle, pays, coalesce(valide_le, now()), code_verif,
+       case when statut = 'validé' then 'actif' else 'suspendu' end
+  from public.adhesions where numero is not null
+on conflict (numero) do nothing;
+
+-- Le membre télécharge son document : compté avec son code privé uniquement
+create or replace function public.noter_telechargement(p_code text, p_type text) returns void
+language sql volatile security definer set search_path = '' as $$
+  update public.registre_membres r set
+    carte_nb = r.carte_nb + (p_type = 'carte')::int,
+    carte_le = case when p_type = 'carte' then now() else r.carte_le end,
+    certificat_nb = r.certificat_nb + (p_type = 'certificat')::int,
+    certificat_le = case when p_type = 'certificat' then now() else r.certificat_le end
+  from public.adhesions a
+  where p_type in ('carte', 'certificat') and a.numero = r.numero and a.statut = 'validé'
+    and a.code_suivi = upper(regexp_replace(coalesce(p_code, ''), '[^0-9A-Za-z]', '', 'g'));
+$$;
+revoke all on function public.noter_telechargement(text, text) from public;
+grant execute on function public.noter_telechargement(text, text) to anon, authenticated;
+
+commit;
+notify pgrst, 'reload schema';
+select count(*) as membres_dans_le_registre from public.registre_membres;

@@ -205,7 +205,7 @@ $('tblAdhesions').addEventListener('click', async (e) => {
   const id = b.closest('tr').dataset.id;
   const ref = db.collection('adhesions').doc(id);
   if (b.dataset.act === 'supprimer') {
-    if (!confirm('Supprimer définitivement cette adhésion ?')) return;
+    if (!confirm('Supprimer cette adhésion ? La carte ne sera plus valable. Si elle avait un numéro, une archive reste dans « Cartes et certificats ».')) return;
     if (await action(ref.delete(), 'Adhésion supprimée')) b.closest('tr').remove();
   } else {
     const statut = b.dataset.act === 'valider' ? 'validé' : 'refusé';

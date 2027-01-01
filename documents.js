@@ -3,7 +3,7 @@
    Les PDF sont fabriqués dans le téléphone ou l'ordinateur : aucune donnée
    n'est envoyée à un service extérieur. Utilisé par membre.html et l'admin.
    m = { prenom, nom, numero, region, cercle, pays, valideLe, codeVerif,
-         signature (image), president (nom) }
+         signature (image), president (nom), archive (vrai si l'adhésion n'est plus active) }
    ========================================================================= */
 const ArmDocuments = (function () {
   'use strict';
@@ -78,6 +78,10 @@ const ArmDocuments = (function () {
   const date = (v, long) => new Date(v).toLocaleDateString('fr-FR', long ? { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Bamako' } : { timeZone: 'Africa/Bamako' }).replace(/^1 /, '1er ');
   const lienVerif = m => SITE + 'membre.html#v=' + m.codeVerif;
   const nomFichier = (type, m) => `${type}-${m.numero}.pdf`;
+  /* Copie d'archive : ne doit pas pouvoir servir de document valable */
+  function tampon(doc, m, x, y, taille) {
+    if (m.archive) texte(doc, 'ARCHIVE — ADHÉSION NON ACTIVE', x, y, { taille, style: 'bold', couleur: ROUGE, align: 'center' });
+  }
   function controler(m) { if (!m || !m.numero || !m.codeVerif || !m.valideLe) throw new Error('Cette adhésion n\'est pas encore validée'); }
 
   /* ---------- Carte de membre : format carte bancaire, recto + verso ---------- */
@@ -106,6 +110,7 @@ const ArmDocuments = (function () {
     texte(doc, 'N° ' + m.numero, x, 39.6, { taille: 10.5, style: 'bold', couleur: ROUGE, max: l });
     texte(doc, [m.region, m.cercle].filter(Boolean).join(' — ') || m.pays, x, 43.6, { taille: 7, couleur: GRIS, max: l });
     texte(doc, 'Membre depuis le ' + date(m.valideLe), x, 47.2, { taille: 7, couleur: GRIS, max: l });
+    tampon(doc, m, L / 2, 50.6, 7.5);
     drapeau(doc, 0, H - 2, L, 2);
     // Verso
     doc.addPage([L, H], 'landscape');
@@ -144,10 +149,11 @@ const ArmDocuments = (function () {
     texte(doc, m.numero, C, 141, { taille: 18, style: 'bold', couleur: ROUGE, align: 'center' });
     qr(doc, lienVerif(m), 24, 151, 30);
     texte(doc, 'Scannez pour vérifier', 39, 185, { taille: 8, couleur: GRIS, align: 'center' });
-    texte(doc, 'Fait à Bamako, le ' + date(Date.now(), true), 222, 153, { taille: 11.5, align: 'center' });
+    texte(doc, 'Fait à Bamako, le ' + date(m.valideLe, true), 222, 153, { taille: 11.5, align: 'center' });
     texte(doc, 'Le Président', 222, 159.5, { taille: 11.5, style: 'bold', align: 'center' });
     await signer(doc, m, 222, 184, 62, 23);
     texte(doc, m.president, 222, 189.5, { taille: 12, style: 'bold', align: 'center', max: 90 });
+    tampon(doc, m, 118, 175, 15);
     return { doc, nom: nomFichier('certificat', m) };
   }
 

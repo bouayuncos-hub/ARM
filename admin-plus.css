@@ -34,3 +34,9 @@ dialog.ap .ap-pied{display:flex;gap:8px;justify-content:flex-end;position:sticky
 .ap-membre{margin-top:8px;padding-top:6px;border-top:1px dashed #d5d9d6;}
 .ap-membre .ap-lien{color:var(--vert);}
 .ap-lien:disabled{opacity:.5;}
+.reg-ligne{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;border-top:1px solid #e3e6e3;padding:12px 0;font-size:14px;}
+.reg-ligne > div:first-child{min-width:0;flex:1 1 260px;overflow-wrap:anywhere;}
+.reg-num{color:#c1272d;font-weight:800;}
+.reg-actions{display:flex;flex-wrap:wrap;gap:4px;}
+.reg-actions .ap-lien{color:var(--vert);min-height:40px;}
+.reg-actions .reg-suppr{color:#b91c1c;}

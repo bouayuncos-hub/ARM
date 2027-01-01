@@ -91,3 +91,12 @@ Les fonctions « Faire un don » et « ARM TV » (avec le direct) sont retirées
 ## 13. Version 13 : installation en un clic
 Un clic sur « 📲 Installer » suffit avec Chrome, Edge, Samsung Internet et les navigateurs de la même famille. Depuis Firefox, Facebook ou Instagram, le site s'ouvre dans Chrome (Android) ou Edge (Windows), qui propose l'installation. Sur iPhone, iPad et Safari Mac, Apple interdit l'installation automatique : un guide court s'affiche.
 Lien à partager pour proposer directement l'installation : `https://arm-boua.vercel.app/?installer=1`
+
+## 14. Version 14 : registre des cartes et certificats
+**Membre** : son code est gardé sur son appareil (il peut refuser). Il ouvre « Espace membre », touche son nom et télécharge sa carte et son certificat.
+
+**Administrateur** : onglet « 🪪 Cartes et certificats ». Chaque membre validé y entre tout seul : numéro, date, téléchargements faits par le membre, PDF à retélécharger, export Excel. Si l'adhésion est refusée ou supprimée, l'archive reste et ses PDF portent la mention « ARCHIVE — ADHÉSION NON ACTIVE ».
+
+Les PDF sont refaits à l'identique à chaque demande, avec la signature enregistrée à ce moment-là. La photo ajoutée par le membre reste sur son appareil : elle n'apparaît pas sur la copie de l'administrateur.
+
+**À faire une fois** : exécuter la section « Registre des cartes et certificats » de `supabase-schema.sql` dans Supabase.

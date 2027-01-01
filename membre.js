@@ -29,6 +29,10 @@
     try { m = await appeler('espace_membre', code); } catch (e) { if (n === demande) panne(e); return; }
     if (n !== demande) return;
     if (m.etat === 'inconnu') { bloc('<p class="err">Code inconnu.</p><p class="gris">Vérifiez chaque caractère, ou contactez l\'A.R.M.</p>'); return; }
+    if (m.etat === 'en attente' || m.etat === 'validé') {
+      const connu = EspacesMembre.lire().find(e => e.code === code);
+      EspacesMembre.garder(code, m.nom ? m.prenom + ' ' + m.nom : connu ? connu.nom : m.prenom);
+    }
     if (m.etat === 'en attente') { bloc(`<p class="nom">Bonjour ${esc(m.prenom)}</p><p>⏳ Votre demande est <b>en cours d'examen</b>. Revenez ici avec le même code après sa validation.</p>`); return; }
     if (m.etat !== 'validé') { bloc('<p>Cette adhésion n\'est pas active. Contactez l\'A.R.M pour en savoir plus.</p>'); return; }
 
@@ -42,6 +46,7 @@
       <button type="button" class="btn or" data-doc="certificat">📜 Télécharger mon certificat (PDF)</button>
       <p id="etat" role="status" class="gris"></p>
       <button type="button" class="btn clair" id="quitter">Fermer mon espace</button>
+      <button type="button" class="btn clair" id="oublier">Ne plus garder mon espace sur cet appareil</button>
       <p class="gris">🔒 Ne partagez pas ce lien : il donne accès à votre carte.</p>`);
     let photo = null;
     $('photo').onchange = () => {
@@ -52,11 +57,17 @@
     };
     zone.querySelectorAll('[data-doc]').forEach(b => b.onclick = async () => {
       b.disabled = true; $('etat').textContent = 'Préparation du PDF…';
-      try { $('etat').textContent = '✅ ' + await ArmDocuments.telecharger(b.dataset.doc, m, photo) + ' téléchargé'; }
+      try {
+        $('etat').textContent = '✅ ' + await ArmDocuments.telecharger(b.dataset.doc, m, photo) + ' téléchargé';
+        // Noté dans le registre de l'A.R.M ; sans effet sur le téléchargement si la connexion manque
+        _sb.rpc('noter_telechargement', { p_code: code, p_type: b.dataset.doc }).then(r => r.error && console.warn(r.error.message), () => {});
+      }
       catch (e) { console.error(e); $('etat').textContent = '⚠ ' + (e.message || 'Téléchargement impossible'); }
       b.disabled = false;
     });
-    $('quitter').onclick = () => { history.replaceState(null, '', location.pathname); accueil(); };
+    const fermer = () => { history.replaceState(null, '', location.pathname); accueil(); };
+    $('quitter').onclick = fermer;
+    $('oublier').onclick = () => { EspacesMembre.oublier(code); fermer(); };
   }
 
   async function verifier(code) {
@@ -70,7 +81,13 @@
       : '<h1>❌ Carte non valide</h1><p>Aucun membre actif ne correspond à ce code.</p>');
   }
 
-  function accueil() { demande++; $('vueCode').hidden = false; $('code').value = ''; zone.innerHTML = ''; }
+  function accueil() { demande++; $('vueCode').hidden = false; $('code').value = ''; zone.innerHTML = ''; montrerGardes(); }
+  function montrerGardes() {
+    const l = EspacesMembre.lire(), z = $('gardes');
+    z.hidden = !l.length;
+    z.innerHTML = '<p style="margin-top:0;font-weight:700">Sur cet appareil</p>' + l.map(e => `<button type="button" class="btn" data-code="${esc(e.code)}">🪪 ${esc(e.nom || 'Mon espace membre')}</button>`).join('');
+    z.querySelectorAll('[data-code]').forEach(b => b.onclick = () => ouvrir(b.dataset.code));
+  }
   function lire() {
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.get('v')) verifier(p.get('v')); else if (p.get('code')) ouvrir(p.get('code')); else accueil();
